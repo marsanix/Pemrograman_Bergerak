@@ -1,0 +1,79 @@
+# Bukti Pengujian dan Tangkapan Layar: HadirKuliah
+
+Folder ini menampung seluruh bukti untuk laporan UTS. Tangkapan layar yang sudah
+ada di `screenshots-web/` adalah hasil nyata build web rilis (`flutter build web
+--release`) yang dijalankan di Chrome headless berukuran 430 x 932, bukan
+mockup. Bukti yang belum tersedia ditandai kotak centang kosong dan harus
+dilengkapi kelompok.
+
+## 1. Yang sudah tersedia
+
+| Berkas | Isi | Sumber |
+|--------|-----|--------|
+| `screenshots-web/01-beranda.png` | Beranda: cuaca Open-Meteo dari data langsung, peringatan kehadiran, statistik, jadwal hari ini, tugas terdekat | Build web, data contoh dummy |
+| `screenshots-web/02-jadwal.png` | Daftar mata kuliah per hari beserta persentase dan status risiko | Build web |
+| `screenshots-web/03-tugas.png` | Daftar tugas, filter, dan lencana prioritas serta estimasi | Build web |
+| `screenshots-web/04-asisten-ai-awal.png` | Asisten AI sebelum membuat rencana: persetujuan, status kunci, pilihan tugas, slider waktu | Build web |
+| `screenshots-web/05-asisten-ai-hasil-simulasi.png` | Hasil Mode Simulasi (aturan lokal), belum memakai kunci API | Build web |
+| `screenshots-web/06-pengaturan.png` | Pengaturan: mode simulasi offline, pilihan provider AI (Gemini atau OpenAI-compatible), Supabase, privasi | Build web |
+| `../04-ai/hasil-evaluasi-mode-simulasi.md` dan `.json` | Hasil alat evaluasi AI untuk baseline simulasi lokal (14 kasus) | `dart run tool/ai_eval.dart --simulasi` |
+
+## 2. Bukti yang masih harus dilengkapi
+
+### A. Aplikasi berjalan di Android (wajib, Soal 3)
+
+- [ ] `flutter build apk --release` berhasil. Simpan log atau tangkapan layar terminal di `bukti/build/apk-build-log.txt`
+- [ ] APK terpasang dan berjalan di perangkat atau emulator Android. Sebutkan model dan versi Android
+- [ ] Tangkapan layar Android: Beranda, Jadwal, Detail mata kuliah beserta lembar catat kehadiran, Form mata kuliah dengan pesan validasi, Tugas, Form tugas, Asisten AI sebelum dan sesudah rencana, Pengaturan, pita Mode simulasi offline
+- [ ] Opsional: tangkapan layar build web di Chrome
+
+### B. Pengujian otomatis (bisa dijalankan ulang)
+
+- [ ] Simpan keluaran `flutter analyze` ke `bukti/pengujian/analyze.txt`
+- [ ] Simpan keluaran `flutter test` ke `bukti/pengujian/flutter-test.txt`
+- [ ] Simpan keluaran build web ke `bukti/pengujian/build-web.txt`
+
+### C. Evaluasi Generative AI (wajib, Soal 4; pilih Gemini dan/atau DeepSeek/OpenAI)
+
+- [ ] Jalankan `dart run tool/ai_eval.dart` dengan kunci API Gemini. Hasilnya `../04-ai/hasil-evaluasi-gemini.md` dan `.json`
+- [ ] (Disarankan) Jalankan juga dengan provider OpenAI-compatible: `dart run tool/ai_eval.dart --provider=openai --base-url=https://api.deepseek.com --model=deepseek-chat` memakai kunci DeepSeek. Hasilnya `../04-ai/hasil-evaluasi-deepseek.md` dan `.json`. Opsi OpenAI: `--base-url=https://api.openai.com/v1 --model=gpt-4o-mini` menghasilkan `../04-ai/hasil-evaluasi-openai.md` dan `.json`
+- [ ] Tangkapan layar tab Asisten AI saat memakai layanan AI setelah mengisi kunci dan menyalakan persetujuan. Hasil rencananya berlabel nama penyedia (Gemini AI, DeepSeek AI, atau OpenAI)
+- [ ] Tangkapan layar Pengaturan saat provider OpenAI-compatible dipilih dan preset DeepSeek atau OpenAI terisi
+- [ ] Tangkapan layar pratinjau "Lihat data yang dikirim ke AI" yang menunjukkan `[EMAIL]`, `[TELEPON]`, atau `[NOMOR_ID]` bila judul memuat data dummy tersebut
+- [ ] Tangkapan layar pesan guardrail, misalnya judul tugas berisi kata "password" lalu diblokir
+- [ ] Penilaian manual 1 sampai 5 pada tabel di `hasil-evaluasi-gemini.md` sudah diisi
+- [ ] Opsional: tangkapan layar pesan error saat kunci salah, lalu tombol "Pakai Rencana Simulasi"
+
+### D. Sinkronisasi Supabase (opsional, bila dijalankan)
+
+- [ ] Skrip `lampiran/supabase-schema.sql` sudah dijalankan di proyek Supabase sendiri, dan Project URL yang diisi berbentuk `https://<id-proyek>.supabase.co` (disalin dari tombol Connect, bukan tautan `supabase.com/dashboard/...`)
+- [ ] Tangkapan layar pesan "Sinkronisasi berhasil" di Pengaturan
+- [ ] Tangkapan layar tabel `hk_courses`, `hk_attendance`, dan `hk_tasks` di Supabase Table Editor
+- [ ] Bila tidak dijalankan, tulis di laporan bahwa fitur sinkronisasi baru diuji dengan klien tiruan pada unit test dan belum diuji langsung karena tidak ada proyek Supabase yang dibagikan
+
+### E. Uji usabilitas (wajib, Soal 5)
+
+- [ ] Bukti persetujuan responden (minimal 5 orang) di `bukti/usabilitas/persetujuan/`
+- [ ] Lembar SUS terisi per responden di `bukti/usabilitas/sus/`
+- [ ] Lembar observasi skenario T1-T6 di `bukti/usabilitas/observasi/`
+- [ ] `lembar-skoring-sus.csv` yang sudah terisi di `bukti/usabilitas/lembar-skoring-sus-terisi.csv`
+- [ ] Tangkapan layar sesi bila daring di `bukti/usabilitas/sesi/`
+- [ ] Laporan `lampiran/laporan-uji-usabilitas.md` sudah terisi penuh
+
+### F. Demo dan presentasi (Soal 6)
+
+- [ ] Video presentasi 10 sampai 15 menit, setiap anggota menjelaskan bagiannya, diunggah ke YouTube Unlisted. Tautannya ditempel di laporan: `[TAUTAN VIDEO]`
+- [ ] Laporan final diekspor ke PDF: `Laporan-UTS-HadirKuliah-[Kelompok].pdf`
+
+## 3. Konvensi penamaan
+
+Gunakan pola `NN-nama-layar.png`, huruf kecil, tanpa spasi. Untuk tangkapan
+layar Android beri awalan `android-`, untuk web beri awalan `web-`. Contoh:
+`android-01-beranda.png`.
+
+## 4. Catatan privasi bukti
+
+- Jangan memasukkan nama, NIM, email, nomor telepon, atau kunci API asli pada
+  tangkapan layar dan bukti lain. Sensor atau buramkan bila tidak sengaja
+  tertangkap.
+- Semua data pada aplikasi contoh adalah data fiktif atau dummy.
