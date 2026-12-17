@@ -5,11 +5,10 @@ import '../state/app_state.dart';
 import '../widgets/offline_banner.dart';
 import 'ai_planner_screen.dart';
 import 'courses_screen.dart';
-import 'dashboard_screen.dart';
 import 'settings_screen.dart';
 import 'tasks_screen.dart';
 
-/// Kerangka utama: 5 tab bawah + pita status offline.
+/// Kerangka utama: 4 tab bawah (Jadwal, Tugas, Asisten AI, Pengaturan) + pita status offline.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -90,10 +89,9 @@ class _HomeShellState extends State<HomeShell> {
     final isi = IndexedStack(
       index: _index,
       children: [
-        DashboardScreen(onPindahTab: _pindah),
         const CoursesScreen(),
         const TasksScreen(),
-        AiPlannerScreen(onBukaPengaturan: () => _pindah(4)),
+        AiPlannerScreen(onBukaPengaturan: () => _pindah(3)),
         const SettingsScreen(),
       ],
     );
@@ -119,11 +117,6 @@ class _HomeShellState extends State<HomeShell> {
         selectedIndex: _index,
         onDestinationSelected: _pindah,
         destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
-            label: 'Beranda',
-          ),
           NavigationDestination(
             icon: Icon(Icons.calendar_month_outlined),
             selectedIcon: Icon(Icons.calendar_month),

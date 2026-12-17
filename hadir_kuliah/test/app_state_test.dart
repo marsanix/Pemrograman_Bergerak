@@ -21,29 +21,22 @@ void main() {
       expect(state.courses.length, 4);
       expect(state.attendance.length, 20);
       expect(state.tasks.length, 6);
-      expect(state.cuaca, isNotNull);
-      expect(state.cuaca!.isRainy, isTrue);
       await state.tutup();
     });
 
-    test('turunan dashboard: jadwal hari ini, statistik, peringatan', () async {
+    test('statistik kehadiran dan daftar tugas belum selesai', () async {
       final state = await buatAppStateTes();
-      final hariIni = state.mataKuliahHariIni();
-      expect(hariIni.map((c) => c.id).toList(), ['c1']);
-
       final c1 = state.courseById('c1')!;
       final s1 = state.statistik(c1);
       expect(s1.percent, 80);
       expect(s1.risk, AttendanceRisk.aman);
 
-      final berisiko = state.mataKuliahBerisiko;
-      expect(berisiko.map((c) => c.id).toList(), ['c4']);
-      expect(state.statistik(berisiko.single).risk, AttendanceRisk.melebihiBatas);
+      final c4 = state.courseById('c4')!;
+      expect(state.statistik(c4).risk, AttendanceRisk.melebihiBatas);
 
-      expect(state.jumlahTugasAktif, 5);
-      expect(state.jumlahTugasTerlambat, 1); // t5
-      expect(state.tugasTerdekat(limit: 1).single.id, 't5');
-      expect(state.persenKehadiranKeseluruhan, greaterThan(0));
+      final aktif = state.tugasBelumSelesai;
+      expect(aktif.length, 5);
+      expect(aktif.first.id, 't5'); // tugas terlambat paling lama
       await state.tutup();
     });
 
@@ -139,11 +132,11 @@ void main() {
       );
       expect(await state.simpanTugas(tugas, baru: true), isNull);
       expect(state.tasks.length, 7);
-      expect(state.jumlahTugasAktif, 6);
+      expect(state.tugasBelumSelesai.length, 6);
 
       expect(await state.ubahStatusTugas(tugas, TaskStatus.done), isNull);
       expect(state.tasks.firstWhere((t) => t.id == 'task-baru').isDone, isTrue);
-      expect(state.jumlahTugasAktif, 5);
+      expect(state.tugasBelumSelesai.length, 5);
 
       expect(await state.hapusTugas('task-baru'), isNull);
       expect(state.tasks.length, 6);
@@ -161,51 +154,6 @@ void main() {
       expect(state.courses.length, 4);
       expect(state.attendance.length, 20);
       expect(state.tasks.length, 6);
-      await state.tutup();
-    });
-  });
-
-  group('Cuaca & offline-first', () {
-    test('gagal jaringan -> pakai cache, tandai stale & offline', () async {
-      var panggilan = 0;
-      final client = MockClient((req) async {
-        panggilan++;
-        if (panggilan == 1) return http.Response(jsonCuacaHujan, 200);
-        throw http.ClientException('offline');
-      });
-      final state = await buatAppStateTes(cuacaClient: client);
-      expect(state.cuaca, isNotNull);
-      expect(state.cuacaStale, isFalse);
-      expect(state.offlineTerdeteksi, isFalse);
-
-      await state.muatCuaca();
-      expect(panggilan, 2);
-      expect(state.cuaca, isNotNull); // cache tetap ditampilkan
-      expect(state.cuaca!.isRainy, isTrue);
-      expect(state.cuacaStale, isTrue);
-      expect(state.cuacaError, contains('terhubung'));
-      expect(state.offlineTerdeteksi, isTrue);
-
-      // Panggilan berikutnya pulih (panggilan ke-3 mengembalikan ... error lagi,
-      // jadi kita uji bahwa flag offline tetap konsisten saat masih gagal).
-      await state.muatCuaca();
-      expect(state.offlineTerdeteksi, isTrue);
-      await state.tutup();
-    });
-
-    test('mode simulasi offline: cuaca dari cache, tidak ada request', () async {
-      var panggilan = 0;
-      final client = MockClient((req) async {
-        panggilan++;
-        return http.Response(jsonCuacaCerah, 200);
-      });
-      final state = await buatAppStateTes(cuacaClient: client);
-      final awal = panggilan; // 1 (saat init)
-      await state.aturModeOfflineSimulasi(true);
-      await state.muatCuaca();
-      expect(panggilan, awal);
-      expect(state.cuacaStale, isTrue);
-      expect(state.cuacaError, contains('Mode simulasi offline'));
       await state.tutup();
     });
   });
@@ -525,7 +473,6 @@ void main() {
       expect(state.aiHistory, isEmpty);
       expect(state.aiConsent, isFalse);
       expect(state.geminiKey, isEmpty);
-      expect(state.cuaca, isNull);
 
       // Data contoh masih bisa dimuat ulang secara manual setelahnya.
       expect(await state.muatUlangDataContoh(), isNull);

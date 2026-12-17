@@ -51,7 +51,7 @@ Finder _scrollAi() => find
     .first;
 
 void main() {
-  testWidgets('Beranda menampilkan ringkasan & mencatat kehadiran hari ini',
+  testWidgets('Jadwal: layar awal, buka detail mata kuliah, dan catat kehadiran',
       (tester) async {
     _siapkanLayar(tester);
     late AppState state;
@@ -63,28 +63,27 @@ void main() {
     await tester.pumpWidget(_aplikasi(state));
     await tester.pumpAndSettle();
 
-    expect(find.text('HadirKuliah'), findsOneWidget);
-    expect(find.text('Cuaca Kampus • Jakarta Selatan'), findsOneWidget);
-    expect(find.text('Jadwal Hari Ini'), findsOneWidget);
-    expect(find.text('Perhatian Kehadiran'), findsOneWidget);
+    // Aplikasi dibuka di tab Jadwal, tanpa beranda dan cuaca.
+    expect(find.text('Jadwal Kuliah'), findsOneWidget);
     expect(find.text('Algoritma dan Pemrograman'), findsOneWidget);
+    expect(find.text('Jaringan Komputer'), findsOneWidget);
+    expect(find.text('Cuaca Kampus'), findsNothing);
 
-    // Buka lembar catat kehadiran untuk mata kuliah hari ini (c1).
-    final tombolCatat = find.text('Catat');
-    await tester.ensureVisible(tombolCatat);
+    // Buka detail mata kuliah lalu lembar catat kehadiran.
+    await tester.tap(find.text('Algoritma dan Pemrograman'));
     await tester.pumpAndSettle();
-    await tester.tap(tombolCatat);
-    await tester.pumpAndSettle();
+    expect(find.text('Riwayat Kehadiran (5)'), findsOneWidget);
 
-    expect(find.text('Catat Kehadiran'), findsOneWidget);
+    await tester.tap(find.text('Catat Kehadiran'));
+    await tester.pumpAndSettle();
     expect(find.text('Status kehadiran'), findsOneWidget);
 
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
 
     expect(state.kehadiranPada('c1', DateTime.now()), isNotNull);
-    expect(find.text('Sudah dicatat'), findsOneWidget);
     expect(find.text('Kehadiran tersimpan di perangkat.'), findsOneWidget);
+    expect(find.text('Riwayat Kehadiran (6)'), findsOneWidget);
   });
 
   testWidgets('Navigasi tab Tugas, filter, dan tandai tugas selesai',
@@ -254,7 +253,7 @@ void main() {
     );
 
     // Pita tetap tampil saat berpindah tab.
-    await tester.tap(_navTab('Beranda'));
+    await tester.tap(_navTab('Jadwal'));
     await tester.pumpAndSettle();
     expect(
       find.textContaining('Mode simulasi offline aktif'),

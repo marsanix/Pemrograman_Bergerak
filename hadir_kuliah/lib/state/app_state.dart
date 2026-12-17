@@ -23,16 +23,14 @@ import '../models/task_item.dart';
 import '../services/ai_guardrails.dart';
 import '../services/ai_service.dart';
 import '../services/supabase_service.dart';
-import '../services/weather_service.dart';
 
 /// Sumber kebenaran (single source of truth) aplikasi.
 ///
 /// Semua data inti (mata kuliah, kehadiran, tugas) disimpan di SQLite lokal
-/// lebih dulu (offline-first). Layanan jaringan (cuaca, Gemini, Supabase)
+/// lebih dulu (offline-first). Layanan jaringan (layanan AI dan Supabase)
 /// hanya bersifat pelengkap dan selalu punya jalur fallback.
 class AppState extends ChangeNotifier {
   final SettingsRepository settings;
-  final WeatherService weatherService;
   final AiService aiService;
   final SupabaseService supabaseService;
   final Future<Database> Function() _openDatabase;
@@ -41,12 +39,10 @@ class AppState extends ChangeNotifier {
   AppState({
     SettingsRepository? settings,
     Future<Database> Function()? openDatabaseFn,
-    WeatherService? weatherService,
     AiService? aiService,
     SupabaseService? supabaseService,
     DateTime Function()? now,
   })  : settings = settings ?? SettingsRepository(),
-        weatherService = weatherService ?? WeatherService(),
         aiService = aiService ?? AiService(),
         supabaseService = supabaseService ?? SupabaseService(),
         _openDatabase = openDatabaseFn ?? bukaDatabaseAplikasi,
@@ -129,16 +125,6 @@ class AppState extends ChangeNotifier {
   bool get modeOfflineSimulasi => _modeOfflineSimulasi;
   DateTime? get lastSyncTime => _lastSyncTime;
 
-  // ---------- Cuaca ----------
-  WeatherInfo? _cuaca;
-  bool _cuacaStale = false;
-  bool _cuacaLoading = false;
-  String? _cuacaError;
-  WeatherInfo? get cuaca => _cuaca;
-  bool get cuacaStale => _cuacaStale;
-  bool get cuacaLoading => _cuacaLoading;
-  String? get cuacaError => _cuacaError;
-
   /// True bila panggilan jaringan terakhir gagal karena masalah koneksi.
   bool _offlineTerdeteksi = false;
   bool get offlineTerdeteksi => _offlineTerdeteksi;
@@ -202,9 +188,6 @@ class AppState extends ChangeNotifier {
 
       _memuat = false;
       notifyListeners();
-
-      // Cuaca dimuat di latar belakang agar UI langsung tampil.
-      unawaited(muatCuaca());
     } catch (e) {
       _memuat = false;
       _errorInisialisasi =
@@ -262,13 +245,6 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  List<Course> mataKuliahHariIni([DateTime? tanggal]) {
-    final d = tanggal ?? _now();
-    final hasil = _courses.where((c) => c.day == d.weekday).toList()
-      ..sort((a, b) => a.startTime.compareTo(b.startTime));
-    return hasil;
-  }
-
   List<AttendanceRecord> kehadiranUntuk(String courseId) =>
       _attendance.where((a) => a.courseId == courseId).toList();
 
@@ -286,33 +262,9 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  /// Persentase kehadiran keseluruhan dari seluruh catatan.
-  double get persenKehadiranKeseluruhan {
-    if (_attendance.isEmpty) return 0;
-    final hadir = _attendance.where((a) => a.status.isPresent).length;
-    return hadir * 100 / _attendance.length;
-  }
-
-  int get totalKehadiranTercatat => _attendance.length;
-
-  /// Daftar mata kuliah yang berisiko (mendekati / melebihi batas).
-  List<Course> get mataKuliahBerisiko => _courses
-      .where((c) => statistik(c).risk != AttendanceRisk.aman)
-      .toList()
-    ..sort((a, b) =>
-        statistik(a).remainingAbsentQuota.compareTo(statistik(b).remainingAbsentQuota));
-
   List<TaskItem> get tugasBelumSelesai =>
       _tasks.where((t) => !t.isDone).toList()
         ..sort((a, b) => a.deadline.compareTo(b.deadline));
-
-  List<TaskItem> tugasTerdekat({int limit = 3}) =>
-      tugasBelumSelesai.take(limit).toList();
-
-  int get jumlahTugasAktif => _tasks.where((t) => !t.isDone).length;
-
-  int get jumlahTugasTerlambat =>
-      _tasks.where((t) => t.terlambat(_now())).length;
 
   // =====================================================================
   // CRUD MATA KULIAH
@@ -436,51 +388,6 @@ class AppState extends ChangeNotifier {
   }
 
   // =====================================================================
-  // CUACA (Open-Meteo), offline-first: cache dipakai saat gagal
-  // =====================================================================
-
-  Future<void> muatCuaca() async {
-    if (_cuacaLoading) return;
-    _cuacaLoading = true;
-    _cuacaError = null;
-    notifyListeners();
-
-    if (_modeOfflineSimulasi) {
-      _pakaiCacheCuaca(
-          'Mode simulasi offline aktif. Data cuaca diambil dari cache (bila ada).');
-      _cuacaLoading = false;
-      notifyListeners();
-      return;
-    }
-
-    try {
-      final info = await weatherService.ambilCuaca();
-      _cuaca = info;
-      _cuacaStale = false;
-      _cuacaError = null;
-      _offlineTerdeteksi = false;
-      await settings.saveWeatherCache(jsonEncode(info.toJson()), info.fetchedAt);
-    } on AppException catch (e) {
-      if (e.isNetwork) _offlineTerdeteksi = true;
-      _pakaiCacheCuaca(e.message);
-    } catch (e) {
-      _pakaiCacheCuaca('Terjadi kesalahan saat memuat cuaca.');
-    } finally {
-      _cuacaLoading = false;
-      notifyListeners();
-    }
-  }
-
-  void _pakaiCacheCuaca(String pesan) {
-    final cached = WeatherInfo.fromJsonString(settings.weatherCacheJson);
-    _cuacaError = pesan;
-    if (cached != null) {
-      _cuaca = cached;
-      _cuacaStale = true;
-    }
-  }
-
-  // =====================================================================
   // PENGATURAN
   // =====================================================================
 
@@ -542,7 +449,6 @@ class AppState extends ChangeNotifier {
     _modeOfflineSimulasi = value;
     await settings.setOfflineSimulation(value);
     notifyListeners();
-    if (!value) unawaited(muatCuaca());
   }
 
   // =====================================================================
@@ -808,9 +714,6 @@ class AppState extends ChangeNotifier {
       _attendance = [];
       _tasks = [];
       _aiHistory = [];
-      _cuaca = null;
-      _cuacaStale = false;
-      _cuacaError = null;
       _aiPlan = null;
       _aiError = null;
       _aiNotice = null;

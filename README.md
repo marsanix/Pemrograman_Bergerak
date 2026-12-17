@@ -5,12 +5,14 @@ Universitas Siber Asia, Semester Ganjil 2026/2027. Anggota kelompok:
 `[Nama Anda]`, Marsani, dan Rasyid.
 
 HadirKuliah adalah aplikasi Flutter untuk Android dan Chrome web yang bersifat
-offline-first. Aplikasi ini mencatat kehadiran kuliah hybrid (hadir tatap muka,
-hadir online, izin, sakit, alpha) beserta perhitungan toleransinya, mengelola
-tugas, menampilkan cuaca kampus dari Open-Meteo, dan menyediakan Asisten
-Rencana Belajar berbasis Generative AI yang mendukung Google Gemini maupun
-penyedia OpenAI-compatible (DeepSeek resmi, OpenAI, OpenRouter, model lokal),
-dilengkapi guardrail serta mode simulasi lokal. Sinkronisasi cadangan ke Supabase bersifat opsional.
+offline-first dengan tiga fitur inti: (1) Jadwal dan Presensi Hybrid, mencatat
+kehadiran kuliah hybrid (hadir tatap muka, hadir online, izin, sakit, alpha)
+beserta perhitungan toleransinya; (2) Manajemen Tugas; (3) Asisten Rencana
+Belajar berbasis Generative AI yang mendukung Google Gemini maupun penyedia
+OpenAI-compatible (DeepSeek resmi, OpenAI, OpenRouter, model lokal), dilengkapi
+guardrail serta mode simulasi lokal. Sinkronisasi cadangan ke Supabase bersifat
+opsional, dan kendali data (ekspor, hapus, mode simulasi offline) ada di
+tab Pengaturan. Tab aplikasi: Jadwal, Tugas, Asisten AI, Pengaturan.
 
 ## Isi paket
 
@@ -60,7 +62,7 @@ Konfigurasi berikut opsional dan tidak wajib untuk menjalankan aplikasi.
 ```powershell
 cd hadir_kuliah
 flutter analyze                  # hasil bersih: No issues found
-flutter test                     # 111 pengujian: unit, integrasi AppState dengan SQLite, dan widget
+flutter test                     # 102 pengujian: unit, integrasi AppState dengan SQLite, dan widget
 ```
 
 Evaluasi fitur AI memakai 14 kasus dummy di `assets/ai_test_cases.json`.
@@ -95,7 +97,7 @@ Checklist lengkapnya ada di `docs/bukti/README.md`, `CLAUDE.md` bagian 3, dan
 
 - Tidak ada akun atau login. Aplikasi tidak mengumpulkan nama, NIM, email, atau
   lokasi pengguna.
-- Izin Android satu-satunya adalah `INTERNET`, dipakai untuk cuaca, AI opsional,
-  dan sinkronisasi opsional.
+- Izin Android satu-satunya adalah `INTERNET`, dipakai untuk Asisten AI opsional
+  dan sinkronisasi Supabase opsional.
 - Jangan pernah memasukkan data pribadi asli, kata sandi, OTP, atau kunci API ke
   dalam kasus uji, dokumen, tangkapan layar, atau repositori.

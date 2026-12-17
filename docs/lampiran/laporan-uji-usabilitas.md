@@ -47,12 +47,12 @@ Tabel ini diisi dari lembar observasi. Rumus tingkat keberhasilan adalah
 
 | Tugas | Deskripsi singkat | Berhasil | Dibantu | Gagal | Tingkat keberhasilan | Rata-rata waktu |
 |-------|-------------------|----------|---------|-------|----------------------|-----------------|
-| T1 | Catat kehadiran hari ini | | | | `__ persen` | `__ detik` |
+| T1 | Catat kehadiran lewat Detail Mata Kuliah | | | | `__ persen` | `__ detik` |
 | T2 | Tambah mata kuliah baru | | | | `__ persen` | `__ detik` |
 | T3 | Tambah tugas baru | | | | `__ persen` | `__ detik` |
 | T4 | Tandai tugas selesai | | | | `__ persen` | `__ detik` |
 | T5 | Buat rencana AI mode simulasi dan lihat pratinjau data | | | | `__ persen` | `__ detik` |
-| T6 | Aktifkan mode simulasi offline dan amati Beranda | | | | `__ persen` | `__ detik` |
+| T6 | Aktifkan mode simulasi offline lalu buka Asisten AI | | | | `__ persen` | `__ detik` |
 
 ### 3.2 Catatan kesulitan per tugas
 

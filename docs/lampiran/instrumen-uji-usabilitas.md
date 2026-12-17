@@ -49,12 +49,12 @@ penyelesaiannya.
 
 | No | Skenario | Langkah yang diharapkan | Kriteria berhasil | Waktu | Status |
 |----|----------|-------------------------|-------------------|-------|--------|
-| T1 | "Catat bahwa Anda menghadiri kuliah Algoritma dan Pemrograman hari ini secara tatap muka." | Beranda, kartu Jadwal Hari Ini, tombol Catat, pilih status, lalu Simpan | Kartu menampilkan "Sudah dicatat" dan persentase kehadiran berubah | ___ detik | |
+| T1 | "Catat bahwa Anda menghadiri kuliah Algoritma dan Pemrograman hari ini secara tatap muka." | Tab Jadwal, ketuk kartu Algoritma dan Pemrograman, tombol Catat Kehadiran, pilih status, lalu Simpan | Riwayat bertambah menjadi 6 pertemuan dan persentase kehadiran berubah | ___ detik | |
 | T2 | "Tambahkan mata kuliah baru: Kecerdasan Buatan (kode IF301), Senin 08:00 sampai 10:00, mode Hybrid." | Tab Jadwal, tombol Mata Kuliah, isi form, lalu Simpan Mata Kuliah | Mata kuliah muncul di kelompok hari Senin | ___ detik | |
 | T3 | "Tambahkan tugas Presentasi kelompok untuk mata kuliah Pemrograman Bergerak, tenggat 2 hari lagi, estimasi 60 menit, prioritas Tinggi." | Tab Tugas, tombol Tugas, isi form, lalu Simpan Tugas | Tugas muncul di daftar dengan label prioritas Tinggi | ___ detik | |
 | T4 | "Tandai tugas Rangkuman materi subnetting sebagai selesai." | Tab Tugas, centang kotak pada kartu tugas | Teks tugas dicoret dan statusnya "Selesai" | ___ detik | |
 | T5 | "Minta Asisten AI menyusun rencana belajar 2 jam untuk semua tugas aktif, lalu lihat data apa saja yang akan dikirim." | Tab Asisten AI, Pilih semua, buka "Lihat data yang dikirim ke AI", lalu "Buat Rencana (Mode Simulasi)" | Rencana tampil dengan alokasi waktu dan peringatan, pratinjau JSON terlihat | ___ detik | |
-| T6 | "Nyalakan Mode simulasi offline di Pengaturan, lalu kembali ke Beranda dan amati apa yang terjadi." | Tab Pengaturan, sakelar Mode simulasi offline, lalu tab Beranda | Pita kuning "Mode simulasi offline aktif" muncul dan data tetap tampil | ___ detik | |
+| T6 | "Nyalakan Mode simulasi offline di Pengaturan, lalu buka Asisten AI dan amati apa yang terjadi." | Tab Pengaturan, sakelar Mode simulasi offline, lalu tab Asisten AI | Pita kuning "Mode simulasi offline aktif" muncul dan tombol rencana berubah menjadi "Buat Rencana (Mode Simulasi)" | ___ detik | |
 
 Keterangan kolom Status: tulis B (berhasil), D (dibantu), atau G (gagal) untuk
 tiap responden.

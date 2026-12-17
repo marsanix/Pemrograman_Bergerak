@@ -181,7 +181,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context,
       judul: 'Hapus semua data?',
       pesan:
-          'Seluruh mata kuliah, catatan kehadiran, tugas, riwayat AI, cache cuaca, '
+          'Seluruh mata kuliah, catatan kehadiran, tugas, riwayat AI, '
           'serta pengaturan (termasuk kunci API) akan dihapus permanen dari perangkat ini. '
           'Tindakan ini tidak dapat dibatalkan.',
       labelYa: 'Hapus Semua',
@@ -218,7 +218,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: const Text('Mode simulasi offline',
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                 subtitle: const Text(
-                  'Paksa fitur jaringan (cuaca, AI, sinkronisasi) gagal dengan aman '
+                  'Paksa fitur jaringan (Asisten AI dan sinkronisasi) gagal dengan aman '
                   'untuk menguji perilaku offline-first. Data lokal tetap berjalan normal.',
                   style: TextStyle(fontSize: 12, height: 1.35),
                 ),
@@ -602,7 +602,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.lock_outline,
                   text: 'Semua data kehadiran dan tugas tersimpan di perangkat Anda '
                       '(SQLite lokal). Tidak ada akun, login, iklan, atau pelacakan. '
-                      'Koneksi internet hanya dipakai untuk cuaca, Asisten AI (dengan izin Anda), dan sinkronisasi opsional.',
+                      'Koneksi internet hanya dipakai untuk Asisten AI (dengan izin Anda) dan sinkronisasi opsional.',
                 ),
               ),
             ],
@@ -614,16 +614,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             judul: 'Tentang & Sumber Data',
             icon: Icons.info_outline,
             children: const [
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.wb_cloudy_outlined),
-                title: Text('Cuaca: Open-Meteo',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                subtitle: Text(
-                  'https://open-meteo.com (API cuaca terbuka tanpa kunci, data berlisensi CC BY 4.0).',
-                  style: TextStyle(fontSize: 12),
-                ),
-              ),
               ListTile(
                 dense: true,
                 leading: Icon(Icons.auto_awesome_outlined),

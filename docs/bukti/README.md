@@ -8,14 +8,33 @@ dilengkapi kelompok.
 
 ## 1. Yang sudah tersedia
 
+Tangkapan layar build web diambil ulang pada 16 Desember 2026 dari build
+terbaru setelah penyederhanaan aplikasi (Beranda dan cuaca dihapus; tab sekarang
+Jadwal, Tugas, Asisten AI, Pengaturan). Total ada 19 berkas yang mencakup
+keempat tab, formulir, lembar bawah, serta bagian atas sampai bawah halaman
+yang perlu digulir.
+
 | Berkas | Isi | Sumber |
 |--------|-----|--------|
-| `screenshots-web/01-beranda.png` | Beranda: cuaca Open-Meteo dari data langsung, peringatan kehadiran, statistik, jadwal hari ini, tugas terdekat | Build web, data contoh dummy |
-| `screenshots-web/02-jadwal.png` | Daftar mata kuliah per hari beserta persentase dan status risiko | Build web |
-| `screenshots-web/03-tugas.png` | Daftar tugas, filter, dan lencana prioritas serta estimasi | Build web |
-| `screenshots-web/04-asisten-ai-awal.png` | Asisten AI sebelum membuat rencana: persetujuan, status kunci, pilihan tugas, slider waktu | Build web |
-| `screenshots-web/05-asisten-ai-hasil-simulasi.png` | Hasil Mode Simulasi (aturan lokal), belum memakai kunci API | Build web |
-| `screenshots-web/06-pengaturan.png` | Pengaturan: mode simulasi offline, pilihan provider AI (Gemini atau OpenAI-compatible), Supabase, privasi | Build web |
+| `screenshots-web/01a-jadwal.png` | Jadwal Kuliah (tab awal): daftar mata kuliah per hari, persentase dan status risiko | Build web, data contoh dummy |
+| `screenshots-web/01b-detail-mata-kuliah.png` | Detail Mata Kuliah: info MK, statistik kehadiran, awal riwayat | Build web |
+| `screenshots-web/01c-detail-mata-kuliah-bawah.png` | Detail Mata Kuliah bagian bawah: sisa riwayat dan tombol Catat Kehadiran | Build web |
+| `screenshots-web/01d-lembar-catat-kehadiran.png` | Lembar bawah Catat Kehadiran: tanggal, lima status, catatan, tombol Simpan | Build web |
+| `screenshots-web/01e-form-mata-kuliah.png` | Form Tambah Mata Kuliah sebelum disimpan | Build web |
+| `screenshots-web/01f-form-mata-kuliah-validasi.png` | Form Tambah Mata Kuliah dengan pesan validasi wajib isi | Build web |
+| `screenshots-web/02a-tugas-atas.png` | Tugas: filter dan kartu tugas (hitung mundur, prioritas, estimasi) | Build web |
+| `screenshots-web/02b-tugas-bawah.png` | Tugas bagian bawah setelah digulir | Build web |
+| `screenshots-web/02c-form-tugas.png` | Form Tambah Tugas | Build web |
+| `screenshots-web/03a-asisten-ai-atas.png` | Asisten AI bagian atas: kartu pengantar, persetujuan, status kunci, Langkah 1 | Build web |
+| `screenshots-web/03b-asisten-ai-pilih-tugas.png` | Asisten AI: lima tugas terpilih, slider waktu 2 jam, kartu transparansi, tombol Buat Rencana | Build web |
+| `screenshots-web/03c-asisten-ai-pratinjau-data.png` | Asisten AI: pratinjau JSON payload anonim yang akan dikirim | Build web |
+| `screenshots-web/03d-asisten-ai-prompt-sistem.png` | Asisten AI: teks prompt sistem dan aturan guardrail | Build web |
+| `screenshots-web/03e-asisten-ai-hasil-atas.png` | Asisten AI hasil mode simulasi bagian atas: label sumber, ringkasan, alokasi waktu | Build web |
+| `screenshots-web/03f-asisten-ai-hasil-bawah.png` | Asisten AI hasil bagian bawah: tips, peringatan, tombol, riwayat rencana | Build web |
+| `screenshots-web/04a-pengaturan-provider-ai.png` | Pengaturan bagian Provider AI (Google Gemini aktif): mode simulasi offline, pilihan provider, kunci API, model, persetujuan | Build web |
+| `screenshots-web/04b-pengaturan-openai-compatible.png` | Pengaturan bagian Provider AI dengan OpenAI-compatible aktif: preset DeepSeek dan OpenAI, Base URL, kunci API, nama model | Build web |
+| `screenshots-web/04c-pengaturan-sinkronisasi-cloud.png` | Pengaturan bagian Sinkronisasi Cloud (Supabase): Project URL, anon key, ID perangkat anonim, tombol sinkronisasi, panduan persiapan | Build web |
+| `screenshots-web/04d-pengaturan-data-privasi-dan-tentang.png` | Pengaturan bagian Data dan Privasi serta Tentang dan Sumber Data | Build web |
 | `../04-ai/hasil-evaluasi-mode-simulasi.md` dan `.json` | Hasil alat evaluasi AI untuk baseline simulasi lokal (14 kasus) | `dart run tool/ai_eval.dart --simulasi` |
 
 ## 2. Bukti yang masih harus dilengkapi
@@ -24,7 +43,7 @@ dilengkapi kelompok.
 
 - [ ] `flutter build apk --release` berhasil. Simpan log atau tangkapan layar terminal di `bukti/build/apk-build-log.txt`
 - [ ] APK terpasang dan berjalan di perangkat atau emulator Android. Sebutkan model dan versi Android
-- [ ] Tangkapan layar Android: Beranda, Jadwal, Detail mata kuliah beserta lembar catat kehadiran, Form mata kuliah dengan pesan validasi, Tugas, Form tugas, Asisten AI sebelum dan sesudah rencana, Pengaturan, pita Mode simulasi offline
+- [ ] Tangkapan layar Android: Jadwal, Detail mata kuliah beserta lembar catat kehadiran, Form mata kuliah dengan pesan validasi, Tugas, Form tugas, Asisten AI sebelum dan sesudah rencana, Pengaturan, pita Mode simulasi offline
 - [ ] Opsional: tangkapan layar build web di Chrome
 
 ### B. Pengujian otomatis (bisa dijalankan ulang)
@@ -69,7 +88,7 @@ dilengkapi kelompok.
 
 Gunakan pola `NN-nama-layar.png`, huruf kecil, tanpa spasi. Untuk tangkapan
 layar Android beri awalan `android-`, untuk web beri awalan `web-`. Contoh:
-`android-01-beranda.png`.
+`android-01-jadwal.png`.
 
 ## 4. Catatan privasi bukti
 

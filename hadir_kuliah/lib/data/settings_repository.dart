@@ -22,8 +22,6 @@ class SettingsRepository {
   static const _kSupabaseKey = 'supabase_anon_key';
   static const _kDeviceId = 'device_id';
   static const _kOfflineSim = 'offline_simulation';
-  static const _kWeatherCache = 'weather_cache';
-  static const _kWeatherCacheTime = 'weather_cache_time';
   static const _kLastSync = 'last_sync_time';
   static const _kSeeded = 'seeded_v1';
 
@@ -190,23 +188,6 @@ class SettingsRepository {
   bool get offlineSimulation => _p.getBool(_kOfflineSim) ?? false;
   Future<void> setOfflineSimulation(bool value) =>
       _p.setBool(_kOfflineSim, value);
-
-  // ---------- Cache cuaca ----------
-  String? get weatherCacheJson => _p.getString(_kWeatherCache);
-  DateTime? get weatherCacheTime {
-    final s = _p.getString(_kWeatherCacheTime);
-    return s == null ? null : DateTime.tryParse(s);
-  }
-
-  Future<void> saveWeatherCache(String json, DateTime time) async {
-    await _p.setString(_kWeatherCache, json);
-    await _p.setString(_kWeatherCacheTime, time.toIso8601String());
-  }
-
-  Future<void> clearWeatherCache() async {
-    await _p.remove(_kWeatherCache);
-    await _p.remove(_kWeatherCacheTime);
-  }
 
   // ---------- Sinkronisasi ----------
   DateTime? get lastSyncTime {

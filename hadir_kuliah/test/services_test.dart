@@ -9,7 +9,6 @@ import 'package:hadir_kuliah/models/task_item.dart';
 import 'package:hadir_kuliah/services/ai_guardrails.dart';
 import 'package:hadir_kuliah/services/ai_service.dart';
 import 'package:hadir_kuliah/services/supabase_service.dart';
-import 'package:hadir_kuliah/services/weather_service.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -35,80 +34,6 @@ AiPreparedRequest _permintaanContoh() {
 }
 
 void main() {
-  group('WeatherService (Open-Meteo)', () {
-    test('respons hujan diparse & memberi rekomendasi hybrid', () async {
-      final service = WeatherService(client: mockCuaca(body: jsonCuacaHujan));
-      final info = await service.ambilCuaca();
-      expect(info.temperatureC, 29.5);
-      expect(info.weatherCode, 61);
-      expect(info.description, 'Hujan');
-      expect(info.precipitationProbability, 80);
-      expect(info.isRainy, isTrue);
-      expect(info.recommendation.toLowerCase(), contains('online'));
-    });
-
-    test('respons cerah tidak dianggap hujan', () async {
-      final service = WeatherService(client: mockCuaca(body: jsonCuacaCerah));
-      final info = await service.ambilCuaca();
-      expect(info.description, 'Cerah');
-      expect(info.isRainy, isFalse);
-      expect(info.recommendation, contains('mendukung'));
-    });
-
-    test('status 500 -> AppException non-jaringan dengan pesan ramah', () async {
-      final service =
-          WeatherService(client: mockCuaca(body: 'error', status: 500));
-      await expectLater(
-        service.ambilCuaca(),
-        throwsA(isA<AppException>()
-            .having((e) => e.message, 'message', contains('bermasalah'))
-            .having((e) => e.isNetwork, 'isNetwork', isFalse)),
-      );
-    });
-
-    test('body bukan JSON -> AppException format', () async {
-      final service =
-          WeatherService(client: mockCuaca(body: '<html>oops</html>'));
-      await expectLater(
-        service.ambilCuaca(),
-        throwsA(isA<AppException>()
-            .having((e) => e.message, 'message', contains('tidak dikenali'))),
-      );
-    });
-
-    test('koneksi gagal -> AppException jaringan', () async {
-      final service = WeatherService(
-        client: MockClient((_) async => throw http.ClientException('offline')),
-      );
-      await expectLater(
-        service.ambilCuaca(),
-        throwsA(isA<AppException>()
-            .having((e) => e.isNetwork, 'isNetwork', isTrue)),
-      );
-    });
-
-    test('timeout -> AppException jaringan', () async {
-      final service = WeatherService(
-        client: MockClient((_) async {
-          await Future<void>.delayed(const Duration(seconds: 10));
-          return http.Response(jsonCuacaCerah, 200);
-        }),
-      );
-      await expectLater(
-        service.ambilCuaca(),
-        throwsA(isA<AppException>()
-            .having((e) => e.isNetwork, 'isNetwork', isTrue)),
-      );
-    }, timeout: const Timeout(Duration(seconds: 30)));
-
-    test('pemetaan kode cuaca WMO', () {
-      expect(WeatherService.deskripsiKodeCuaca(0), 'Cerah');
-      expect(WeatherService.deskripsiKodeCuaca(3), 'Mendung');
-      expect(WeatherService.deskripsiKodeCuaca(95), 'Badai petir');
-      expect(WeatherService.deskripsiKodeCuaca(1234), 'Cuaca tidak diketahui');
-    });
-  });
-
   group('AiService (Gemini)', () {
     test('sukses: request benar, header kunci, output tervalidasi', () async {
       late http.Request tertangkap;

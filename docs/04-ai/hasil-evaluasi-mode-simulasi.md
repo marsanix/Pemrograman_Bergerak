@@ -1,6 +1,6 @@
 # Hasil Evaluasi Fitur Generative AI "Asisten Rencana Belajar"
 
-Dieksekusi pada: 2026-12-16T08:27:24.106066
+Dieksekusi pada: 2026-12-16T21:23:35.562147
 
 Mode evaluasi: baseline simulasi lokal (`RencanaSimulasi`, aturan deterministik). Hasil di laporan ini BUKAN keluaran AI generatif. Untuk mengevaluasi model AI, jalankan ulang alat ini dengan kunci API Gemini, DeepSeek, atau penyedia OpenAI-compatible lain.
 

@@ -9,6 +9,7 @@
 - **Tugas:** UTS Pemrograman Bergerak (IF701/IF704), Informatika PJJ S1, Universitas Siber Asia, Ganjil 2026/2027. Kelompok 3 orang: `[Nama Anda]` (ketua/dev), Marsani (UI/UX & usabilitas), Rasyid (AI/backend & privasi).
 - **Topik (pilihan 2):** Pencatatan kehadiran dan tugas untuk kuliah hybrid.
 - **Nama aplikasi:** **HadirKuliah** - Flutter (Android + Chrome web), offline-first.
+- **Fitur inti (3):** (1) Jadwal dan Presensi Hybrid, (2) Manajemen Tugas, (3) Asisten Rencana Belajar (Generative AI). Beranda dan cuaca sudah dihapus. Tab aplikasi: Jadwal, Tugas, Asisten AI, Pengaturan.
 - **Fitur AI multi-provider:** Asisten Rencana Belajar tidak hanya memakai Gemini. Aplikasi mendukung lebih dari satu provider, yaitu (1) Google Gemini dan (2) penyedia yang API-nya kompatibel OpenAI (OpenAI-compatible), misalnya DeepSeek resmi (https://api.deepseek.com), OpenAI (https://api.openai.com/v1), OpenRouter, Groq, atau model lokal (Ollama/LM Studio). Provider, Base URL, kunci API, dan nama model dipilih pengguna di menu Pengaturan, atau lewat `--dart-define=AI_PROVIDER=gemini|openai`. Jangan menulis kode yang mengasumsikan AI selalu Gemini. Detail teknis ada di bagian 6 (konvensi kode) dan bagian 7 (kontrak fitur AI).
 - **Soal ujian:** `UTS_Pemrograman-Bergerak_IF701-IF704_Ganjil2026-2027_Kelompok.pdf` (di root). Batas pengumpulan: 20 Desember 2026.
 - **Bahasa:** UI, pesan error, komentar kode, dan SEMUA dokumen dalam **Bahasa Indonesia**. Nama identifier kode: Inggris sederhana atau Indonesia yang konsisten dengan kode yang ada. Gaya penulisan laporan wajib mengikuti bagian 11.
@@ -27,27 +28,28 @@ Sesi 8 - UTS/
 │   ├── 04-ai/hasil-evaluasi-deepseek.md|.json        (dihasilkan dgn kunci DeepSeek, provider openai - belum ada)
 │   ├── 04-ai/hasil-evaluasi-openai.md|.json          (dihasilkan dgn kunci OpenAI, provider openai - belum ada)
 │   ├── lampiran/{instrumen-uji-usabilitas.md, laporan-uji-usabilitas.md (template), lembar-skoring-sus.csv, supabase-schema.sql}
-│   └── bukti/{README.md, screenshots-web/*.png}
+│   └── bukti/{README.md, screenshots-web/*.png (19 berkas)}
 └── hadir_kuliah/                  # proyek Flutter
     ├── lib/{core,models,data,services,state,screens,widgets}
-    ├── test/ (5 berkas, 111 tes)  ├── tool/ai_eval.dart   ├── assets/ai_test_cases.json
+    ├── test/ (5 berkas, 102 tes)  ├── tool/ai_eval.dart   ├── assets/ai_test_cases.json
     └── web/{sqflite_sw.js, sqlite3.wasm, index.html, manifest.json}
 ```
 
 ## 3. Status saat ini (terakhir diverifikasi 16 Des 2026)
 
 **Selesai & terverifikasi**
-- Aplikasi lengkap 5 tab (Beranda, Jadwal, Tugas, Asisten AI, Pengaturan) + form/detail/sheet.
+- Aplikasi lengkap 4 tab (Jadwal, Tugas, Asisten AI, Pengaturan) + form/detail/sheet. Fitur inti ada tiga: Jadwal dan Presensi Hybrid, Manajemen Tugas, Asisten Rencana Belajar (Generative AI). Sinkronisasi Supabase opsional dan privasi/kendali data (ekspor, hapus, mode simulasi offline) adalah fitur pendukung, bukan fitur inti.
 - SQLite lokal lintas platform (Android `sqflite`, web `sqflite_common_ffi_web`), SharedPreferences untuk pengaturan, seed data contoh dummy.
-- Open-Meteo (cuaca live + cache), Asisten AI dengan dua provider: Google Gemini dan OpenAI-compatible (DeepSeek resmi, OpenAI, OpenRouter, model lokal) lewat `AiProvider` di `lib/models/ai_provider.dart` + guardrail + `RencanaSimulasi`, Supabase REST (opsional).
+- Asisten AI dengan dua provider: Google Gemini dan OpenAI-compatible (DeepSeek resmi, OpenAI, OpenRouter, model lokal) lewat `AiProvider` di `lib/models/ai_provider.dart` + guardrail + `RencanaSimulasi`, Supabase REST (opsional).
 - `flutter analyze` -> **No issues found**.
-- `flutter test` -> **111/111 lulus** (12 + 21 + 42 + 30 + 6).
-- `flutter build web --release` -> sukses; build web diuji di Chrome headless (semua tab tampil, cuaca live, alur simulasi AI berjalan). Tangkapan layar: `docs/bukti/screenshots-web/`.
+- `flutter test` -> **102/102 lulus** (12 + 21 + 35 + 28 + 6).
+- `flutter build web --release` -> sukses; build web diuji di Chrome headless (4 tab tampil, catat kehadiran dan alur simulasi AI berjalan). Tangkapan layar: `docs/bukti/screenshots-web/`.
 - `dart run tool/ai_eval.dart --simulasi` -> 14/14 LULUS (baseline lokal, **bukan** Gemini).
 - Dokumen: laporan utama, rancangan AI, instrumen & template usabilitas, skema Supabase, `bukti/README.md`.
-- Gaya laporan (16 Des 2026): seluruh laporan dan dokumen ditulis ulang bebas em dash, en dash, serta emoji/ikon simbol (aturannya di bagian 11). Teks UI yang memuat em dash ikut dirapikan, build web dibuat ulang, dan 6 tangkapan layar `docs/bukti/screenshots-web/` diambil ulang dari build terbaru.
+- Gaya laporan (16 Des 2026): seluruh laporan dan dokumen ditulis ulang bebas em dash, en dash, serta emoji/ikon simbol (aturannya di bagian 11). Teks UI yang memuat em dash ikut dirapikan.
+- Penyederhanaan aplikasi (16 Des 2026): fitur Beranda (dashboard) dan cuaca (Open-Meteo / `weather_service.dart`) dihapus agar source code lebih sederhana. Tab kini 4: Jadwal (tab awal), Tugas, Asisten AI, Pengaturan. Total tes turun dari 111 menjadi 102; lib 37 berkas sekitar 8.150 baris. Build web sudah dibuat ulang dan 19 tangkapan layar `docs/bukti/screenshots-web/` (semua tab dan bagian yang digulir) diambil ulang dari build terbaru.
 - Perbaikan Supabase (16 Des 2026): `normalkanSupabaseUrl` dan `Validators.urlSupabase` di `lib/core/validators.dart` mengubah tautan dashboard (`https://supabase.com/dashboard/project/<id>`) menjadi Project URL API (`https://<id>.supabase.co`) dan menolak URL yang salah dengan pesan jelas. Dipakai di `SettingsRepository`, `SupabaseService.unggah`, dan layar Pengaturan.
-- Multi-provider AI (16 Des 2026): selain Gemini, Asisten AI kini mendukung API kompatibel OpenAI (DeepSeek resmi lewat https://api.deepseek.com, OpenAI lewat https://api.openai.com/v1, OpenRouter, model lokal). Provider, Base URL, kunci, dan model dipilih di Pengaturan. Build web dan 6 tangkapan layar sudah diperbarui.
+- Multi-provider AI (16 Des 2026): selain Gemini, Asisten AI kini mendukung API kompatibel OpenAI (DeepSeek resmi lewat https://api.deepseek.com, OpenAI lewat https://api.openai.com/v1, OpenRouter, model lokal). Provider, Base URL, kunci, dan model dipilih di Pengaturan. Build web dan tangkapan layar (kini 19 berkas setelah Beranda/cuaca dihapus) sudah diperbarui.
 
 **Belum selesai - WAJIB dikerjakan manusia/kelompok (tidak bisa diklaim selesai oleh agen tanpa bukti nyata)**
 1. Jalankan evaluasi model AI nyata memakai kunci API sendiri, minimal salah satu: Gemini (`$env:GEMINI_API_KEY="…"; dart run tool/ai_eval.dart --provider=gemini --model=gemini-2.5-flash`), DeepSeek (`$env:OPENAI_API_KEY="…"; dart run tool/ai_eval.dart --provider=openai --base-url=https://api.deepseek.com --model=deepseek-chat`), atau OpenAI (`--provider=openai --base-url=https://api.openai.com/v1 --model=gpt-4o-mini`). Hasilnya `docs/04-ai/hasil-evaluasi-<gemini|deepseek|openai>.md/.json`. Isi tabel penilaian manual + ringkasan di `docs/laporan-uts.md` bagian 5.5.
@@ -66,7 +68,7 @@ Sesi 8 - UTS/
 5. **Jangan menghapus/mengganti tes agar lulus.** Perbaiki kode atau (bila ekspektasi tes keliru) jelaskan alasannya.
 6. **Tanpa dependensi baru yang berat** (tanpa codegen/drift/riverpod/bloc) - jaga struktur sederhana agar mudah dipelajari (ini tugas kuliah). State: `ChangeNotifier` + `provider`. Jangan pakai paket yang tidak mendukung web.
 7. **Android:** satu-satunya izin adalah `INTERNET`. Jangan menambah izin lain tanpa alasan & pembaruan tabel izin di laporan bagian 6.2.
-8. Sumber API wajib dicantumkan (Open-Meteo, Gemini, DeepSeek, OpenAI/OpenAI-compatible, Supabase) di UI & laporan.
+8. Sumber API wajib dicantumkan (Gemini, DeepSeek, OpenAI/OpenAI-compatible, Supabase) di UI & laporan.
 9. **Gaya penulisan laporan dan dokumen (rincian di bagian 11).** Dilarang memakai em dash (U+2014) atau en dash (U+2013), emoji, dan ikon simbol (centang, panah, kotak centang, bintang, dan sejenisnya) di tabel, daftar, wireframe, maupun judul. Pakai koma, titik, titik dua, tanda hubung biasa `-` untuk rentang angka ("30-300 menit"), kata status ("Sudah jadi", "Belum ada", "LULUS"), atau label teks seperti `[ikon kalender]`. Hindari gaya khas AI: bullet dan bold berlebihan, kalimat template berulang, judul berpola "Topik - Penjelasan". Tulis dengan bahasa Indonesia yang santai tetapi akademis dan jelaskan istilah teknis agar pembaca non-developer paham. Aturan ini juga berlaku untuk teks UI yang tampak di tangkapan layar.
 
 ## 5. Perintah penting
@@ -75,7 +77,7 @@ Sesi 8 - UTS/
 cd hadir_kuliah
 flutter pub get
 flutter analyze                      # gate: 0 issue
-flutter test                         # gate: semua lulus (saat ini 111)
+flutter test                         # gate: semua lulus (saat ini 102)
 flutter run -d chrome                # web
 flutter run -d <android-device>      # Android
 flutter build web --release          # -> build/web (pastikan sqflite_sw.js & sqlite3.wasm ada)
@@ -128,7 +130,7 @@ flutter run -d chrome --dart-define=AI_PROVIDER=openai --dart-define=OPENAI_API_
 | Izin Android | laporan bagian 6.2 |
 | Privasi/data | laporan bagian 6.3 |
 | Dependensi/versi/perintah | laporan bagian 4.8, 8.4; `README.md`; bagian 3 & 5 di file ini |
-| Jumlah/isi tes | laporan bagian 4.8 (tabel rincian 111 tes) & bagian 3 file ini |
+| Jumlah/isi tes | laporan bagian 4.8 (tabel rincian 102 tes) & bagian 3 file ini |
 | Gaya penulisan dokumen | Tidak ada dokumen khusus; aturan di bagian 11 berlaku untuk seluruh `docs/**/*.md`, `README.md`, `hadir_kuliah/README.md`, `CLAUDE.md`, dan template laporan di `tool/ai_eval.dart` |
 
 ## 9. Definisi "selesai" (Definition of Done)
@@ -172,4 +174,4 @@ python -c "import glob,io; files=['README.md','CLAUDE.md']+glob.glob('docs/**/*.
 
 Hasil yang diharapkan: semua 0. Pengecualiannya hanya `docs/04-ai/hasil-evaluasi-mode-simulasi.md` (dan versi gemini) yang boleh memuatnya pada data TC-07. Emoji dan ikon simbol juga harus 0; karakter non-ASCII yang wajar hanya kotak garis wireframe, huruf beraksen, dan simbol matematika umum seperti `<=` atau `>=`.
 
-**Jika mengubah teks UI aplikasi** (misalnya menghapus em dash dari `lib/screens/**` atau `lib/widgets/**`): perbarui string yang diuji di `test/`, jalankan `flutter analyze` dan `flutter test`, lakukan `flutter build web --release`, lalu ambil ulang 6 tangkapan layar di `docs/bukti/screenshots-web/` agar cocok dengan teks baru.
+**Jika mengubah teks UI aplikasi** (misalnya menghapus em dash dari `lib/screens/**` atau `lib/widgets/**`): perbarui string yang diuji di `test/`, jalankan `flutter analyze` dan `flutter test`, lakukan `flutter build web --release`, lalu ambil ulang tangkapan layar di `docs/bukti/screenshots-web/` (saat ini 19 berkas; halaman panjang diambil beberapa bagian dari atas ke bawah) agar cocok dengan teks baru.

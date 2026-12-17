@@ -1,4 +1,4 @@
-/// Exception umum untuk kegagalan layanan jaringan (cuaca, AI, sinkronisasi).
+/// Exception umum untuk kegagalan layanan jaringan (AI dan sinkronisasi).
 class AppException implements Exception {
   /// Pesan ramah pengguna (bahasa Indonesia) yang aman ditampilkan di UI.
   final String message;

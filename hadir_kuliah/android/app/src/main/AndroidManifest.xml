@@ -1,7 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Satu-satunya izin yang dibutuhkan: akses internet untuk API cuaca
-         Open-Meteo, Gemini (opsional), dan sinkronisasi Supabase (opsional).
-         Aplikasi tidak meminta izin lokasi, kamera, kontak, atau penyimpanan. -->
+    <!-- Satu-satunya izin yang dibutuhkan: akses internet untuk layanan AI
+         (Gemini atau OpenAI-compatible, opsional) dan sinkronisasi Supabase
+         (opsional). Aplikasi tidak meminta izin lokasi, kamera, kontak,
+         atau penyimpanan. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="HadirKuliah"
