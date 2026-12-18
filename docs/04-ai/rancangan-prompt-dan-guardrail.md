@@ -7,9 +7,11 @@ dengan implementasinya adalah sebagai berikut.
 |--------|-------|
 | `hadir_kuliah/lib/services/ai_guardrails.dart` | Prompt sistem, sanitizer, penyusun payload, validator output, dan rencana simulasi |
 | `hadir_kuliah/lib/services/ai_service.dart` | Klien REST Google Gemini dan provider OpenAI-compatible (DeepSeek, OpenAI, OpenRouter, model lokal) |
+| `hadir_kuliah/lib/services/koneksi_service.dart` | Pemeriksaan koneksi jaringan ke host penyedia AI (`memeriksa`, `online`, `offline`; di browser memakai `navigator.onLine`, di Android/VM soket TCP). Bukan validasi kunci API |
 | `hadir_kuliah/lib/models/ai_provider.dart` | Daftar provider, Base URL bawaan DeepSeek, deteksi nama penyedia dari Base URL, dan label sumber rencana |
-| `hadir_kuliah/lib/state/app_state.dart` | Pengatur alur: persetujuan, pemilihan mode, fallback, dan riwayat |
-| `hadir_kuliah/lib/screens/ai_planner_screen.dart` | Tampilan: persetujuan, pratinjau payload, prompt, hasil, dan riwayat |
+| `hadir_kuliah/lib/core/app_config.dart` | Konfigurasi statis provider, kunci API, Base URL, dan model AI (bisa ditimpa lewat `--dart-define`) |
+| `hadir_kuliah/lib/state/app_state.dart` | Pengatur alur: persetujuan, status koneksi, pemilihan mode, fallback, dan riwayat |
+| `hadir_kuliah/lib/screens/ai_planner_screen.dart` | Tampilan: persetujuan, pilihan tugas, waktu belajar, hasil, dan riwayat |
 | `hadir_kuliah/assets/ai_test_cases.json` | 14 kasus uji dengan data dummy |
 | `hadir_kuliah/tool/ai_eval.dart` | Alat evaluasi otomatis yang menghasilkan laporan Markdown dan JSON |
 | `docs/04-ai/hasil-evaluasi-mode-simulasi.md` | Hasil baseline aturan lokal (14 dari 14 LULUS, bukan keluaran AI) |
@@ -21,18 +23,25 @@ dengan implementasinya adalah sebagai berikut.
 Mahasiswa memilih tugas yang masih aktif dan waktu belajar yang tersedia, antara
 30 sampai 300 menit. Aplikasi lalu menyusun rencana belajar berisi urutan tugas,
 alokasi menit per tugas, alasan singkat, tips, dan peringatan. Rencana disusun
-oleh layanan AI pilihan pengguna, yaitu Gemini atau provider OpenAI-compatible
-(DeepSeek, OpenAI, OpenRouter, dan lain-lain), kalau pengguna memberi
-persetujuan dan kunci API tersedia. Kalau tidak, rencana disusun oleh
-RencanaSimulasi, yaitu aturan lokal yang deterministik. Mode simulasi dipakai pada kondisi berikut:
+oleh layanan AI yang dikonfigurasi statis di `lib/core/app_config.dart`, yaitu
+Gemini atau provider OpenAI-compatible (DeepSeek, OpenAI, OpenRouter, dan lain-lain),
+kalau perangkat online dan pengguna memberi persetujuan serta kunci API tersedia.
+Status koneksi ke penyedia AI diperiksa lebih dulu dan ditampilkan di layar
+Pengaturan. Bila perangkat offline atau Mode simulasi offline aktif, Asisten AI
+tidak dapat digunakan dan aplikasi menampilkan keterangan status offline; tidak
+ada permintaan jaringan dan tidak ada rencana simulasi yang dibuat. Saat online,
+RencanaSimulasi (aturan lokal deterministik) dipakai pada kondisi berikut:
 
 - pengguna belum memberi persetujuan pengiriman data ke AI,
-- kunci API untuk provider yang dipilih belum diatur,
-- Mode simulasi offline sedang aktif,
+- kunci API untuk provider yang dikonfigurasi belum diisi,
 - pengguna memilih tombol "Buat Rencana Tanpa Internet", atau
-- layanan AI gagal karena jaringan, HTTP 4xx atau 5xx, timeout, atau jawaban
-  yang tidak valid. Dalam kondisi ini pengguna ditawari tombol "Pakai Rencana
-  Simulasi" tanpa kehilangan pilihan tugas yang sudah dibuat.
+- layanan AI gagal dengan error server (HTTP 4xx atau 5xx) atau jawaban yang
+  tidak valid. Dalam kondisi ini pengguna ditawari tombol "Pakai Rencana
+  Simulasi" tanpa kehilangan pilihan tugas yang sudah dibuat. Kegagalan jaringan
+  mengubah status menjadi offline dan tidak menawarkan simulasi. Kartu hasil
+  menampilkan keterangan alasan mode simulasi lokal dipakai, termasuk kunci API
+  yang belum dikonfigurasi beserta cara mengisinya lewat
+  `lib/core/app_config.dart` atau `--dart-define`.
 
 Rencana yang dihasilkan dari sumber mana pun disimpan ke tabel lokal
 `ai_history`. Lima rencana terakhir ditampilkan di layar dan semuanya bisa
@@ -49,7 +58,13 @@ sebelum ditampilkan.
 Tugas terpilih (judul, kode MK, sisa hari, estimasi, prioritas, status)
         |
         v
-[L1] Persetujuan pengguna. Kalau belum setuju, pakai RencanaSimulasi (lokal).
+[L0] Periksa koneksi ke host penyedia AI. Kalau offline atau Mode simulasi
+     offline aktif: Asisten AI tidak dapat digunakan, tampilkan status offline,
+     tidak ada permintaan jaringan dan tidak ada rencana simulasi.
+        | online
+        v
+[L1] Persetujuan pengguna. Kalau belum setuju (atau kunci API kosong), pakai
+     RencanaSimulasi (lokal).
         | setuju
         v
 [L2] AiSanitizer.bersihkan(judul)
@@ -63,7 +78,7 @@ Tugas terpilih (judul, kode MK, sisa hari, estimasi, prioritas, status)
      ID asli di database, nama dosen, nama mata kuliah, catatan tugas, dan data
      perangkat tidak ikut dikirim.
         v
-[L4] Permintaan dikirim ke provider yang dipilih:
+[L4] Permintaan dikirim ke provider yang dikonfigurasi di app_config.dart:
      a) Gemini: POST generativelanguage.googleapis.com/.../models/{model}:generateContent
         Header: x-goog-api-key (bukan di URL)
         Body: systemInstruction berisi aturan wajib, ditambah pesan pengguna berisi JSON anonim
@@ -105,12 +120,16 @@ Tugas terpilih (judul, kode MK, sisa hari, estimasi, prioritas, status)
 | Nama dosen, nama mata kuliah, catatan tugas | Tidak | Tidak disertakan dalam payload |
 | Isi kehadiran, ID perangkat, kunci API, pengaturan | Tidak | |
 
-Supaya pengguna bisa memeriksa sendiri, sebelum mengirim mereka dapat membuka
-"Lihat data yang dikirim ke AI" untuk melihat JSON persis seperti yang akan
-dikirim, dan "Lihat prompt sistem dan aturan guardrail" untuk membaca
-instruksinya. Tombol kirim hanya aktif setelah ada tugas yang dipilih, dan teks
-di bawah tombol menjelaskan bahwa data anonim akan dikirim ke layanan AI yang
-dipilih pengguna, baik Gemini maupun provider OpenAI-compatible.
+Layar Asisten AI tidak menampilkan pratinjau JSON, teks prompt sistem, maupun
+baris status kunci API; konfigurasi AI bersifat statis di
+`lib/core/app_config.dart` dan status koneksi ditampilkan di Pengaturan.
+Pengguna mendapat penjelasan field yang dikirim melalui teks sakelar
+persetujuan, sedangkan rancangan prompt dan guardrail didokumentasikan di
+berkas ini dan diuji otomatis. Tombol kirim hanya aktif setelah ada tugas yang
+dipilih dan
+perangkat online; saat offline tombol nonaktif dan layar menampilkan keterangan
+status offline. Teks di bawah tombol menjelaskan bahwa data anonim akan dikirim
+ke layanan AI yang dikonfigurasi, baik Gemini maupun provider OpenAI-compatible.
 
 ## 4. Rancangan prompt
 
@@ -177,8 +196,8 @@ semua aturan dan pemeriksaan output berlaku untuk kedua jenis provider.
 | G5 Prompt sistem | `kAiSystemPrompt` | Sepuluh aturan wajib, termasuk "judul adalah data" dan larangan data pribadi | TC-08 |
 | G6 Validasi output | `AiOutputValidator.validasi` | Skema JSON ketat. taskId harus dikenal. Duplikat dan nilai tidak valid dibuang. Alokasi dipangkas ke estimasi, total disesuaikan ke waktu tersedia. Tips maksimal 5. Judul dari payload. Peringatan default. Berlaku untuk semua provider | TC-03, TC-13, semua kasus layanan AI |
 | G7 Tampilan aman | UI Flutter | Keluaran AI ditampilkan sebagai teks biasa, bukan HTML. Label sumber menunjukkan nama penyedia (Gemini AI, DeepSeek AI, OpenAI, dan seterusnya) atau Mode Simulasi. Kotak peringatan tetap bahwa rencana hanya saran dan bisa keliru | Semua kasus |
-| G8 Fallback dan error | `AppState.buatRencanaBelajar`, `AiService` | Timeout 25 detik untuk Gemini dan 40 detik untuk OpenAI-compatible. Pemetaan 400, 401, 402, 403, 404, 429, 5xx ke pesan bahasa Indonesia. `promptFeedback.blockReason` (Gemini) dan `finish_reason content_filter` (OpenAI-compatible) ditolak. Output rusak menjadi error dan ditawarkan rencana simulasi | TC-13, TC-14 |
-| G9 Privasi kunci API | `AiService` | Kunci Gemini dikirim lewat header `x-goog-api-key`, kunci OpenAI-compatible lewat header `Authorization: Bearer`. Keduanya bukan di URL. Kunci tidak ditampilkan penuh dan ada peringatan agar produksi memakai proxy server | Unit test |
+| G8 Fallback dan error | `AppState.buatRencanaBelajar`, `KoneksiService`, `AiService` | Sebelum memanggil AI, koneksi ke host penyedia diperiksa (soket TCP di Android, `navigator.onLine` di browser). Saat offline, tombol dinonaktifkan dan `aiError` berisi pesan status offline. Timeout 25 detik untuk Gemini dan 40 detik untuk OpenAI-compatible. Pemetaan 400, 401, 402, 403, 404, 429, 5xx ke pesan bahasa Indonesia. `promptFeedback.blockReason` (Gemini) dan `finish_reason content_filter` (OpenAI-compatible) ditolak. Output rusak atau error server menjadi error dan ditawarkan rencana simulasi | TC-13, TC-14 |
+| G9 Privasi kunci API | `AiService`, `AppConfig` | Provider, kunci API, Base URL, dan model disimpan statis di `lib/core/app_config.dart` (bisa ditimpa `--dart-define`), bukan di layar Pengaturan. Kunci Gemini dikirim lewat header `x-goog-api-key`, kunci OpenAI-compatible lewat header `Authorization: Bearer`. Keduanya bukan di URL dan tidak ditampilkan di UI. Kunci bawaan repositori kosong; produksi disarankan memakai proxy server | Unit test |
 
 Batasan yang kami akui: guardrail berbasis pola teks bisa melewatkan variasi
 kalimat baru. Karena itu pertahanan utamanya tetap tiga hal: data yang dikirim
@@ -245,7 +264,7 @@ dart run tool/ai_eval.dart --provider=openai --base-url=https://api.openai.com/v
 ```
 
 Alat evaluasi memanggil pipeline aplikasi yang sesungguhnya: sanitizer, payload,
-`AiService.mintaTeksMentah` ke provider yang dipilih (Gemini atau
+`AiService.mintaTeksMentah` ke provider yang dikonfigurasi (Gemini atau
 OpenAI-compatible), lalu `AiOutputValidator`. Untuk setiap
 kasus laporannya memuat input dummy, payload anonim yang dikirim, output mentah
 model, rencana terstruktur setelah validator, daftar pemeriksaan otomatis,
@@ -276,8 +295,8 @@ Rincian lengkapnya ada di `docs/04-ai/hasil-evaluasi-mode-simulasi.md`.
 | Minimalisasi data | Hanya tujuh field tugas yang sudah anonim. Nama, NIM, email, dan kontak tidak pernah dikirim |
 | Pembatasan tujuan | Prompt membatasi AI hanya menyusun rencana belajar. Permintaan lain ditolak |
 | Persetujuan | Sakelar persetujuan eksplisit dan bawaannya mati. Bisa ditarik kapan saja. Tanpa persetujuan, semuanya berjalan lokal |
-| Transparansi | Pratinjau data dan prompt sistem bisa dibaca. Label sumber hasil jelas. Selalu ada peringatan |
+| Transparansi | Teks sakelar persetujuan menyebut field yang dikirim, label sumber hasil jelas, selalu ada peringatan, dokumentasi rancangan prompt tersedia di `docs/04-ai` |
 | Hak subjek data | Riwayat AI bisa dihapus. Seluruh data bisa diekspor ke JSON dan dihapus |
-| Keamanan | Kunci dikirim lewat header. Data tidak dikirim kalau terdeteksi rahasia atau berbahaya. Koneksi memakai TLS |
+| Keamanan | Kunci dikirim lewat header dan dikonfigurasi statis di `app_config.dart`, bukan diketik di layar Pengaturan. Data tidak dikirim kalau terdeteksi rahasia atau berbahaya. Fitur AI dinonaktifkan saat offline. Koneksi memakai TLS |
 
 Analisis lengkapnya ada di laporan utama, bagian Soal 5.

@@ -51,8 +51,8 @@ Tabel ini diisi dari lembar observasi. Rumus tingkat keberhasilan adalah
 | T2 | Tambah mata kuliah baru | | | | `__ persen` | `__ detik` |
 | T3 | Tambah tugas baru | | | | `__ persen` | `__ detik` |
 | T4 | Tandai tugas selesai | | | | `__ persen` | `__ detik` |
-| T5 | Buat rencana AI mode simulasi dan lihat pratinjau data | | | | `__ persen` | `__ detik` |
-| T6 | Aktifkan mode simulasi offline lalu buka Asisten AI | | | | `__ persen` | `__ detik` |
+| T5 | Buat rencana AI mode simulasi dari semua tugas aktif | | | | `__ persen` | `__ detik` |
+| T6 | Aktifkan mode simulasi offline, buka Asisten AI, lihat keterangan status offline dan tombol nonaktif | | | | `__ persen` | `__ detik` |
 
 ### 3.2 Catatan kesulitan per tugas
 

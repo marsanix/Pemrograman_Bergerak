@@ -18,10 +18,12 @@ import '../data/settings_repository.dart';
 import '../models/ai_provider.dart';
 import '../models/attendance_record.dart';
 import '../models/course.dart';
+import '../models/status_sinkron.dart';
 import '../models/study_plan.dart';
 import '../models/task_item.dart';
 import '../services/ai_guardrails.dart';
 import '../services/ai_service.dart';
+import '../services/koneksi_service.dart';
 import '../services/supabase_service.dart';
 
 /// Sumber kebenaran (single source of truth) aplikasi.
@@ -33,6 +35,12 @@ class AppState extends ChangeNotifier {
   final SettingsRepository settings;
   final AiService aiService;
   final SupabaseService supabaseService;
+  final KoneksiService koneksiService;
+
+  /// Jeda pemeriksaan koneksi internet berkala. Nilai null menonaktifkan
+  /// pemeriksaan berkala (dipakai pengujian).
+  final Duration? intervalCekKoneksi;
+
   final Future<Database> Function() _openDatabase;
   final DateTime Function() _now;
 
@@ -41,10 +49,13 @@ class AppState extends ChangeNotifier {
     Future<Database> Function()? openDatabaseFn,
     AiService? aiService,
     SupabaseService? supabaseService,
+    KoneksiService? koneksiService,
     DateTime Function()? now,
+    this.intervalCekKoneksi = const Duration(seconds: 30),
   })  : settings = settings ?? SettingsRepository(),
         aiService = aiService ?? AiService(),
         supabaseService = supabaseService ?? SupabaseService(),
+        koneksiService = koneksiService ?? KoneksiService(),
         _openDatabase = openDatabaseFn ?? bukaDatabaseAplikasi,
         _now = now ?? DateTime.now;
 
@@ -75,39 +86,34 @@ class AppState extends ChangeNotifier {
   bool _aiConsent = false;
   AiProvider _aiProvider = AiProvider.gemini;
   String _geminiKey = '';
-  bool _geminiKeyFromEnv = false;
   String _geminiModel = SettingsRepository.kDefaultGeminiModel;
   String _openaiKey = '';
-  bool _openaiKeyFromEnv = false;
   String _openaiBaseUrl = kDefaultBaseUrlOpenAi;
   String _openaiModel = 'deepseek-chat';
   String _supabaseUrl = '';
-  String _supabaseAnonKey = '';
-  bool _supabaseKeyFromEnv = false;
+  String _supabasePublishableKey = '';
   String _deviceId = '';
   bool _modeOfflineSimulasi = false;
   DateTime? _lastSyncTime;
 
   bool get aiConsent => _aiConsent;
 
-  /// Provider AI yang sedang dipilih (Gemini atau OpenAI-compatible).
+  /// Provider AI yang sedang dipilih lewat konfigurasi statis AppConfig
+  /// (Gemini atau OpenAI-compatible).
   AiProvider get aiProvider => _aiProvider;
 
   // ----- Gemini -----
   String get geminiKey => _geminiKey;
-  bool get geminiKeyFromEnv => _geminiKeyFromEnv;
   bool get geminiTerkonfigurasi => _geminiKey.isNotEmpty;
   String get geminiModel => _geminiModel;
 
   // ----- OpenAI-compatible (DeepSeek, OpenAI, OpenRouter, model lokal, dll.) -----
   String get openaiKey => _openaiKey;
-  bool get openaiKeyFromEnv => _openaiKeyFromEnv;
   String get openaiBaseUrl => _openaiBaseUrl;
   String get openaiModel => _openaiModel;
 
   // ----- Ringkasan provider aktif -----
   String get aiKey => _aiProvider.isGemini ? _geminiKey : _openaiKey;
-  bool get aiKeyFromEnv => _aiProvider.isGemini ? _geminiKeyFromEnv : _openaiKeyFromEnv;
   bool get aiTerkonfigurasi => aiKey.isNotEmpty;
   String get aiModel => _aiProvider.isGemini ? _geminiModel : _openaiModel;
   String get aiBaseUrl => _aiProvider.isGemini ? '' : _openaiBaseUrl;
@@ -117,10 +123,9 @@ class AppState extends ChangeNotifier {
   String get namaPenyediaAiAktif => namaPenyediaAi(_aiProvider, _openaiBaseUrl);
 
   String get supabaseUrl => _supabaseUrl;
-  String get supabaseAnonKey => _supabaseAnonKey;
-  bool get supabaseKeyFromEnv => _supabaseKeyFromEnv;
+  String get supabasePublishableKey => _supabasePublishableKey;
   bool get supabaseTerkonfigurasi =>
-      _supabaseUrl.isNotEmpty && _supabaseAnonKey.isNotEmpty;
+      _supabaseUrl.isNotEmpty && _supabasePublishableKey.isNotEmpty;
   String get deviceId => _deviceId;
   bool get modeOfflineSimulasi => _modeOfflineSimulasi;
   DateTime? get lastSyncTime => _lastSyncTime;
@@ -129,13 +134,95 @@ class AppState extends ChangeNotifier {
   bool _offlineTerdeteksi = false;
   bool get offlineTerdeteksi => _offlineTerdeteksi;
 
+  // ---------- Koneksi ke penyedia AI ----------
+  StatusKoneksi _statusKoneksi = StatusKoneksi.memeriksa;
+  Future<bool>? _cekKoneksiAktif;
+
+  /// Status koneksi ke penyedia AI. Saat mode simulasi offline aktif,
+  /// status selalu dianggap offline.
+  StatusKoneksi get statusKoneksi =>
+      _modeOfflineSimulasi ? StatusKoneksi.offline : _statusKoneksi;
+
+  /// True bila koneksi ke penyedia AI sedang online.
+  bool get aiOnline => statusKoneksi == StatusKoneksi.online;
+
+  /// True bila pemeriksaan koneksi sedang berjalan.
+  bool get sedangMemeriksaKoneksi =>
+      statusKoneksi == StatusKoneksi.memeriksa;
+
+  Timer? _timerKoneksi;
+  bool _ditutup = false;
+
+  /// Memulai pemeriksaan koneksi internet berkala agar status selalu segar.
+  void _mulaiPemantauanKoneksi() {
+    final interval = intervalCekKoneksi;
+    if (interval == null || _timerKoneksi != null) return;
+    _timerKoneksi = Timer.periodic(interval, (_) {
+      if (_ditutup) return;
+      unawaited(periksaKoneksiAi());
+    });
+  }
+
+  /// Memeriksa ulang koneksi ke host penyedia AI dan memperbarui status.
+  Future<bool> periksaKoneksiAi() async {
+    if (_modeOfflineSimulasi) {
+      _statusKoneksi = StatusKoneksi.offline;
+      _offlineTerdeteksi = true;
+      notifyListeners();
+      return false;
+    }
+    final aktif = _cekKoneksiAktif;
+    if (aktif != null) return aktif;
+
+    _statusKoneksi = StatusKoneksi.memeriksa;
+    notifyListeners();
+    final future = _lakukanCekKoneksi();
+    _cekKoneksiAktif = future;
+    try {
+      return await future;
+    } finally {
+      _cekKoneksiAktif = null;
+    }
+  }
+
+  Future<bool> _lakukanCekKoneksi() async {
+    final target = KoneksiService.targetProvider(_aiProvider, aiBaseUrl);
+    final hasil = await koneksiService.cekKoneksi(target);
+    if (_ditutup) return hasil;
+    _statusKoneksi = hasil ? StatusKoneksi.online : StatusKoneksi.offline;
+    _offlineTerdeteksi = !hasil;
+    // Saat koneksi kembali tersedia, kirim perubahan lokal yang tertunda.
+    if (hasil && _perluSinkronOtomatis) {
+      _jadwalkanSinkronOtomatis();
+    }
+    notifyListeners();
+    return hasil;
+  }
+
   // ---------- Sinkronisasi ----------
   bool _syncing = false;
   String? _syncError;
   String? _syncMessage;
+  bool _perluSinkronOtomatis = false;
+  Future<void>? _antreanSinkron;
   bool get syncing => _syncing;
   String? get syncError => _syncError;
   String? get syncMessage => _syncMessage;
+
+  /// Status sinkronisasi cloud yang ditampilkan di layar Pengaturan.
+  StatusSinkronCloud get statusSinkronCloud {
+    if (!supabaseTerkonfigurasi) return StatusSinkronCloud.belumSiap;
+    if (_modeOfflineSimulasi) return StatusSinkronCloud.offline;
+    if (_syncing) return StatusSinkronCloud.menyinkronkan;
+    if (statusKoneksi == StatusKoneksi.offline || _offlineTerdeteksi) {
+      return StatusSinkronCloud.offline;
+    }
+    if (_syncError != null) return StatusSinkronCloud.gagal;
+    if (statusKoneksi == StatusKoneksi.memeriksa) {
+      return StatusSinkronCloud.memeriksa;
+    }
+    return StatusSinkronCloud.siap;
+  }
 
   /// Jumlah catatan lokal yang belum pernah berhasil diunggah ke Supabase.
   int get jumlahBelumSinkron =>
@@ -188,6 +275,8 @@ class AppState extends ChangeNotifier {
 
       _memuat = false;
       notifyListeners();
+      _mulaiPemantauanKoneksi();
+      unawaited(periksaKoneksiAi());
     } catch (e) {
       _memuat = false;
       _errorInisialisasi =
@@ -200,17 +289,15 @@ class AppState extends ChangeNotifier {
     _aiConsent = settings.aiConsent;
     _aiProvider = settings.aiProvider;
     _geminiKey = settings.geminiApiKey;
-    _geminiKeyFromEnv = settings.geminiKeyFromEnv;
     _geminiModel = settings.geminiModel;
     _openaiKey = settings.openaiApiKey;
-    _openaiKeyFromEnv = settings.openaiKeyFromEnv;
     _openaiBaseUrl = settings.openaiBaseUrl;
     _openaiModel = settings.openaiModel;
     _supabaseUrl = settings.supabaseUrl;
-    _supabaseAnonKey = settings.supabaseAnonKey;
-    _supabaseKeyFromEnv = settings.supabaseKeyFromEnv;
+    _supabasePublishableKey = settings.supabasePublishableKey;
     _modeOfflineSimulasi = settings.offlineSimulation;
     _lastSyncTime = settings.lastSyncTime;
+    _perluSinkronOtomatis = settings.syncPending;
     _deviceId = '';
     unawaited(settings.getOrCreateDeviceId().then((id) {
       _deviceId = id;
@@ -228,6 +315,13 @@ class AppState extends ChangeNotifier {
   Future<void> _muatUlangDanBeriTahu() async {
     await _muatData();
     notifyListeners();
+  }
+
+  /// Dipanggil setelah perubahan data lokal tersimpan. Bila Supabase siap dan
+  /// perangkat online, data langsung diunggah di latar belakang.
+  Future<void> _muatUlangBeriTahuDanSinkron() async {
+    await _muatUlangDanBeriTahu();
+    _jadwalkanSinkronOtomatis();
   }
 
   String _idBaru(String prefix) =>
@@ -277,7 +371,7 @@ class AppState extends ChangeNotifier {
       } else {
         await _courseRepo!.update(course);
       }
-      await _muatUlangDanBeriTahu();
+      await _muatUlangBeriTahuDanSinkron();
       return null;
     } catch (e) {
       return 'Gagal menyimpan mata kuliah. Periksa kembali data Anda.';
@@ -287,7 +381,7 @@ class AppState extends ChangeNotifier {
   Future<String?> hapusMataKuliah(String id) async {
     try {
       await _courseRepo!.delete(id);
-      await _muatUlangDanBeriTahu();
+      await _muatUlangBeriTahuDanSinkron();
       return null;
     } catch (e) {
       return 'Gagal menghapus mata kuliah.';
@@ -328,7 +422,7 @@ class AppState extends ChangeNotifier {
           note: catatan,
         ));
       }
-      await _muatUlangDanBeriTahu();
+      await _muatUlangBeriTahuDanSinkron();
       return null;
     } catch (e) {
       return 'Gagal menyimpan catatan kehadiran.';
@@ -338,7 +432,7 @@ class AppState extends ChangeNotifier {
   Future<String?> hapusKehadiran(String id) async {
     try {
       await _attendanceRepo!.delete(id);
-      await _muatUlangDanBeriTahu();
+      await _muatUlangBeriTahuDanSinkron();
       return null;
     } catch (e) {
       return 'Gagal menghapus catatan kehadiran.';
@@ -356,7 +450,7 @@ class AppState extends ChangeNotifier {
       } else {
         await _taskRepo!.update(task);
       }
-      await _muatUlangDanBeriTahu();
+      await _muatUlangBeriTahuDanSinkron();
       return null;
     } catch (e) {
       return 'Gagal menyimpan tugas. Periksa kembali data Anda.';
@@ -370,7 +464,7 @@ class AppState extends ChangeNotifier {
         updatedAt: _now().toIso8601String(),
         synced: false,
       ));
-      await _muatUlangDanBeriTahu();
+      await _muatUlangBeriTahuDanSinkron();
       return null;
     } catch (e) {
       return 'Gagal mengubah status tugas.';
@@ -380,7 +474,7 @@ class AppState extends ChangeNotifier {
   Future<String?> hapusTugas(String id) async {
     try {
       await _taskRepo!.delete(id);
-      await _muatUlangDanBeriTahu();
+      await _muatUlangBeriTahuDanSinkron();
       return null;
     } catch (e) {
       return 'Gagal menghapus tugas.';
@@ -397,58 +491,18 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> aturAiProvider(AiProvider value) async {
-    _aiProvider = value;
-    await settings.setAiProvider(value);
-    notifyListeners();
-  }
-
-  Future<void> aturGeminiKey(String value) async {
-    final bersih = value.trim();
-    await settings.setGeminiApiKey(bersih);
-    _geminiKey = settings.geminiApiKey;
-    _geminiKeyFromEnv = settings.geminiKeyFromEnv;
-    notifyListeners();
-  }
-
-  Future<void> aturGeminiModel(String value) async {
-    await settings.setGeminiModel(value);
-    _geminiModel = settings.geminiModel;
-    notifyListeners();
-  }
-
-  Future<void> aturOpenaiKey(String value) async {
-    final bersih = value.trim();
-    await settings.setOpenaiApiKey(bersih);
-    _openaiKey = settings.openaiApiKey;
-    _openaiKeyFromEnv = settings.openaiKeyFromEnv;
-    notifyListeners();
-  }
-
-  Future<void> aturOpenaiBaseUrl(String value) async {
-    await settings.setOpenaiBaseUrl(value);
-    _openaiBaseUrl = settings.openaiBaseUrl;
-    notifyListeners();
-  }
-
-  Future<void> aturOpenaiModel(String value) async {
-    await settings.setOpenaiModel(value);
-    _openaiModel = settings.openaiModel;
-    notifyListeners();
-  }
-
-  Future<void> aturSupabaseConfig(String url, String anonKey) async {
-    await settings.setSupabaseConfig(url, anonKey);
-    _supabaseUrl = settings.supabaseUrl;
-    _supabaseAnonKey = settings.supabaseAnonKey;
-    _supabaseKeyFromEnv = settings.supabaseKeyFromEnv;
-    notifyListeners();
-  }
-
   Future<void> aturModeOfflineSimulasi(bool value) async {
     _modeOfflineSimulasi = value;
     await settings.setOfflineSimulation(value);
+    if (value) {
+      _statusKoneksi = StatusKoneksi.offline;
+      _offlineTerdeteksi = true;
+    } else {
+      _offlineTerdeteksi = false;
+      _statusKoneksi = StatusKoneksi.memeriksa;
+    }
     notifyListeners();
+    if (!value) await periksaKoneksiAi();
   }
 
   // =====================================================================
@@ -457,10 +511,13 @@ class AppState extends ChangeNotifier {
 
   /// Membuat rencana belajar.
   ///
-  /// - Bila [paksaSimulasi] true, mode offline, belum setuju, atau kunci API
-  ///   kosong -> memakai [RencanaSimulasi] (tanpa jaringan).
-  /// - Bila provider AI (Gemini atau OpenAI-compatible) gagal -> mengisi
-  ///   [aiError] dan [aiBisaSimulasi].
+  /// - Bila perangkat offline atau mode simulasi offline aktif -> Asisten AI
+  ///   tidak dapat digunakan; [aiError] diisi pesan status offline.
+  /// - Bila [paksaSimulasi] true, belum setuju, atau kunci API kosong ->
+  ///   memakai [RencanaSimulasi] (tanpa jaringan, hanya saat online).
+  /// - Bila provider AI (Gemini atau OpenAI-compatible) gagal dengan kesalahan
+  ///   server -> mengisi [aiError] dan [aiBisaSimulasi]. Kegagalan jaringan
+  ///   mengubah status menjadi offline dan tidak menawarkan simulasi.
   Future<String?> buatRencanaBelajar({
     required List<TaskItem> tugasPilihan,
     required int menitTersedia,
@@ -472,6 +529,19 @@ class AppState extends ChangeNotifier {
     _aiNotice = null;
     _aiPlan = null;
     notifyListeners();
+
+    // Asisten AI hanya dapat digunakan saat perangkat memiliki koneksi ke
+    // penyedia AI. Saat offline, hentikan lebih awal dengan status offline.
+    final online = await periksaKoneksiAi();
+    if (!online) {
+      _aiLoading = false;
+      _aiError = _modeOfflineSimulasi
+          ? 'Mode simulasi offline aktif. Asisten AI tidak dapat digunakan saat offline.'
+          : 'Status offline: tidak ada koneksi internet. Asisten AI tidak dapat digunakan sampai koneksi kembali.';
+      _aiBisaSimulasi = false;
+      notifyListeners();
+      return _aiError;
+    }
 
     AiPreparedRequest permintaan;
     try {
@@ -503,17 +573,18 @@ class AppState extends ChangeNotifier {
     if (paksaSimulasi) {
       alasanSimulasi.add('Mode simulasi dipilih atas permintaan Anda.');
     }
-    if (_modeOfflineSimulasi) {
-      alasanSimulasi.add(
-          'Mode simulasi offline aktif, sehingga tidak ada data yang dikirim ke internet.');
-    }
     if (!_aiConsent) {
       alasanSimulasi.add(
           'Anda belum memberi persetujuan pengiriman data anonim ke AI.');
     }
     if (aiKey.isEmpty) {
+      final nama = namaPenyediaAiAktif;
+      final caraIsi = _aiProvider.isGemini
+          ? 'geminiApiKey di lib/core/app_config.dart atau --dart-define=GEMINI_API_KEY=... saat build'
+          : 'openaiApiKey di lib/core/app_config.dart atau --dart-define=OPENAI_API_KEY=... '
+              '(dengan AI_PROVIDER=openai) saat build';
       alasanSimulasi.add(
-          'Kunci API $namaPenyediaAiAktif belum diatur di Pengaturan.');
+          'Kunci API $nama belum dikonfigurasi. Isi $caraIsi.');
     }
 
     if (alasanSimulasi.isNotEmpty) {
@@ -522,7 +593,11 @@ class AppState extends ChangeNotifier {
         availableMinutes: permintaan.availableMinutes,
         now: _now(),
       );
-      await _simpanHasilAi(permintaan, plan, notice: alasanSimulasi.join(' '));
+      await _simpanHasilAi(
+        permintaan,
+        plan,
+        notice: 'Mode simulasi lokal dipakai karena: ${alasanSimulasi.join(' ')}',
+      );
       _aiLoading = false;
       notifyListeners();
       return null;
@@ -544,9 +619,14 @@ class AppState extends ChangeNotifier {
       await _simpanHasilAi(permintaan, plan, notice: notice);
       return null;
     } on AppException catch (e) {
-      if (e.isNetwork) _offlineTerdeteksi = true;
+      if (e.isNetwork) {
+        _offlineTerdeteksi = true;
+        _statusKoneksi = StatusKoneksi.offline;
+        _aiBisaSimulasi = false;
+      } else {
+        _aiBisaSimulasi = true;
+      }
       _aiError = e.message;
-      _aiBisaSimulasi = true;
       return e.message;
     } on FormatException catch (e) {
       _aiError =
@@ -610,14 +690,66 @@ class AppState extends ChangeNotifier {
   // SINKRONISASI SUPABASE (opsional, unggah cadangan)
   // =====================================================================
 
+  /// Menekan tombol Sinkronkan Sekarang di layar Pengaturan.
   Future<String?> sinkronkanSekarang() async {
     if (_syncing) return null;
     _syncError = null;
     _syncMessage = null;
+    final err = await _unggahData();
+    if (err == null) _perluSinkronOtomatis = false;
+    return err;
+  }
 
+  /// Menjadwalkan sinkronisasi otomatis setelah ada perubahan data lokal.
+  void _jadwalkanSinkronOtomatis() {
+    if (_ditutup) return;
+    _perluSinkronOtomatis = true;
+    unawaited(settings.setSyncPending(true));
+    if (_antreanSinkron != null) return;
+    final future = _jalankanAntreanSinkron();
+    _antreanSinkron = future;
+    unawaited(future);
+  }
+
+  Future<void> _jalankanAntreanSinkron() async {
+    try {
+      await _prosesAntreanSinkronOtomatis();
+    } finally {
+      _antreanSinkron = null;
+    }
+  }
+
+  Future<void> _prosesAntreanSinkronOtomatis() async {
+    while (_perluSinkronOtomatis) {
+      if (_ditutup) return;
+      if (!supabaseTerkonfigurasi) {
+        _perluSinkronOtomatis = false;
+        return;
+      }
+      if (_modeOfflineSimulasi) return;
+      if (statusKoneksi == StatusKoneksi.offline || _offlineTerdeteksi) {
+        // Perubahan tetap tertunda dan dikirim saat koneksi kembali online.
+        return;
+      }
+      if (_syncing) return;
+      _perluSinkronOtomatis = false;
+      final err = await _unggahData();
+      if (err != null) {
+        if (_offlineTerdeteksi) {
+          // Gangguan jaringan: coba lagi otomatis saat koneksi kembali.
+          _perluSinkronOtomatis = true;
+        }
+        return;
+      }
+    }
+  }
+
+  Future<String?> _unggahData() async {
+    if (_syncing) return null;
     if (!supabaseTerkonfigurasi) {
       _syncError =
-          'Supabase belum dikonfigurasi. Isi URL proyek dan kunci anon di Pengaturan.';
+          'Supabase belum dikonfigurasi. Isi SUPABASE_PUBLISHABLE_KEY di '
+          'lib/core/app_config.dart lalu build ulang aplikasi.';
       notifyListeners();
       return _syncError;
     }
@@ -635,7 +767,7 @@ class AppState extends ChangeNotifier {
       _deviceId = idPerangkat;
       final hasil = await supabaseService.unggah(
         url: _supabaseUrl,
-        anonKey: _supabaseAnonKey,
+        publishableKey: _supabasePublishableKey,
         deviceId: idPerangkat,
         courses: _courses.map((c) => c.toSyncMap(idPerangkat)).toList(),
         attendance: _attendance.map((a) => a.toSyncMap(idPerangkat)).toList(),
@@ -645,22 +777,40 @@ class AppState extends ChangeNotifier {
       await _taskRepo!.markSynced(_tasks.map((t) => t.id).toList());
       final waktu = _now();
       await settings.setLastSyncTime(waktu);
+      await settings.setSyncPending(false);
       _lastSyncTime = waktu;
       _offlineTerdeteksi = false;
+      _statusKoneksi = StatusKoneksi.online;
+      _syncError = null;
       _syncMessage =
           'Sinkronisasi berhasil: ${hasil.courses} mata kuliah, ${hasil.attendance} catatan kehadiran, dan ${hasil.tasks} tugas diunggah.';
       await _muatData();
       return null;
     } on AppException catch (e) {
-      if (e.isNetwork) _offlineTerdeteksi = true;
+      if (e.isNetwork) {
+        _offlineTerdeteksi = true;
+        _statusKoneksi = StatusKoneksi.offline;
+      }
       _syncError = e.message;
+      _syncMessage = null;
       return e.message;
     } catch (e) {
       _syncError = 'Sinkronisasi gagal karena kesalahan tak terduga.';
+      _syncMessage = null;
       return _syncError;
     } finally {
       _syncing = false;
       notifyListeners();
+    }
+  }
+
+  /// Menunggu antrean sinkronisasi otomatis selesai (dipakai pengujian).
+  @visibleForTesting
+  Future<void> tungguSinkronOtomatis() async {
+    while (_antreanSinkron != null) {
+      final aktif = _antreanSinkron;
+      if (aktif == null) break;
+      await aktif;
     }
   }
 
@@ -692,7 +842,7 @@ class AppState extends ChangeNotifier {
       _aiError = null;
       _aiNotice = null;
       await settings.setSeeded(true);
-      await _muatUlangDanBeriTahu();
+      await _muatUlangBeriTahuDanSinkron();
       return null;
     } catch (e) {
       return 'Gagal memuat data contoh.';
@@ -722,6 +872,7 @@ class AppState extends ChangeNotifier {
       _aiRedactionCategories = const [];
       _syncError = null;
       _syncMessage = null;
+      _perluSinkronOtomatis = false;
       _bacaPengaturan();
       await _muatData();
       notifyListeners();
@@ -766,6 +917,17 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> tutup() async {
+    _ditutup = true;
+    _timerKoneksi?.cancel();
+    _timerKoneksi = null;
     await _db?.close();
+  }
+
+  @override
+  void dispose() {
+    _ditutup = true;
+    _timerKoneksi?.cancel();
+    _timerKoneksi = null;
+    super.dispose();
   }
 }

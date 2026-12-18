@@ -38,7 +38,7 @@ class SupabaseService {
 
   Future<SyncResult> unggah({
     required String url,
-    required String anonKey,
+    required String publishableKey,
     required String deviceId,
     required List<Map<String, Object?>> courses,
     required List<Map<String, Object?>> attendance,
@@ -47,7 +47,7 @@ class SupabaseService {
     // Tautan dashboard (https://supabase.com/dashboard/project/<id>) dirapikan
     // otomatis menjadi Project URL API (https://<id>.supabase.co).
     final base = normalkanSupabaseUrl(url);
-    if (base.isEmpty || anonKey.trim().isEmpty) {
+    if (base.isEmpty || publishableKey.trim().isEmpty) {
       throw const AppException('Konfigurasi Supabase belum lengkap.');
     }
     final uri = Uri.tryParse(base);
@@ -73,10 +73,12 @@ class SupabaseService {
     }
 
     try {
-      await _kirimTabel(base, 'hk_courses', anonKey.trim(), deviceId, courses);
       await _kirimTabel(
-          base, 'hk_attendance', anonKey.trim(), deviceId, attendance);
-      await _kirimTabel(base, 'hk_tasks', anonKey.trim(), deviceId, tasks);
+          base, 'hk_courses', publishableKey.trim(), deviceId, courses);
+      await _kirimTabel(
+          base, 'hk_attendance', publishableKey.trim(), deviceId, attendance);
+      await _kirimTabel(
+          base, 'hk_tasks', publishableKey.trim(), deviceId, tasks);
       return SyncResult(
         courses: courses.length,
         attendance: attendance.length,
@@ -104,7 +106,7 @@ class SupabaseService {
   Future<void> _kirimTabel(
     String base,
     String tabel,
-    String anonKey,
+    String publishableKey,
     String deviceId,
     List<Map<String, Object?>> rows,
   ) async {
@@ -114,8 +116,8 @@ class SupabaseService {
         .post(
           uri,
           headers: {
-            'apikey': anonKey,
-            'Authorization': 'Bearer $anonKey',
+            'apikey': publishableKey,
+            'Authorization': 'Bearer $publishableKey',
             'Content-Type': 'application/json',
             'Prefer': 'resolution=merge-duplicates,return=minimal',
             'x-device-id': deviceId,
@@ -125,6 +127,16 @@ class SupabaseService {
         .timeout(const Duration(seconds: 15));
 
     if (res.statusCode < 200 || res.statusCode >= 300) {
+      final pelanggaranRls = res.body.contains('42501') ||
+          res.body.toLowerCase().contains('row-level security');
+      if (res.statusCode == 401 && pelanggaranRls) {
+        throw AppException(
+          'Akses Supabase ditolak kebijakan RLS pada tabel $tabel (kode 401). '
+          'Baris dengan ID yang sama mungkin dimiliki perangkat lain atau header '
+          'x-device-id tidak cocok. Periksa kebijakan RLS dan ID perangkat.',
+          detail: 'HTTP ${res.statusCode}: ${_potong(res.body, 300)}',
+        );
+      }
       throw AppException(
         pesanErrorHttp(res.statusCode, tabel),
         detail: 'HTTP ${res.statusCode}: ${_potong(res.body, 300)}',
@@ -135,7 +147,7 @@ class SupabaseService {
   static String pesanErrorHttp(int status, String tabel) {
     if (status == 401 || status == 403) {
       return 'Akses Supabase ditolak (kode $status) pada tabel $tabel. '
-          'Periksa kunci anon dan kebijakan RLS.';
+          'Periksa Publishable Key dan kebijakan RLS.';
     }
     if (status == 404) {
       return 'Tabel "$tabel" belum ada di Supabase (kode 404). '

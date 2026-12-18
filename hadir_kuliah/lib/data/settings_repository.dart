@@ -2,44 +2,53 @@ import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/app_config.dart';
 import '../core/validators.dart';
 import '../models/ai_provider.dart';
 
-/// Konfigurasi kecil aplikasi (disimpan di SharedPreferences).
+/// Konfigurasi kecil aplikasi (disimpan di SharedPreferences) dan jembatan
+/// ke konfigurasi statis [AppConfig].
 ///
-/// Catatan keamanan: pada demo ini API key tersimpan lokal di perangkat
-/// (SharedPreferences/localStorage). Untuk produksi, kunci sebaiknya disimpan
-/// di server (misalnya Supabase Edge Function) dan tidak dibundel ke aplikasi.
+/// Konfigurasi Supabase dan penyedia AI dibaca dari [AppConfig] sehingga
+/// pengguna tidak perlu mengetik kunci API di layar Pengaturan. Parameter
+/// konstruktor di bawah hanya dipakai untuk pengujian agar tes tidak
+/// bergantung pada isi berkas `app_config.dart`.
 class SettingsRepository {
   static const _kAiConsent = 'ai_consent';
-  static const _kAiProvider = 'ai_provider';
-  static const _kGeminiKey = 'gemini_api_key';
-  static const _kGeminiModel = 'gemini_model';
-  static const _kOpenaiKey = 'openai_api_key';
-  static const _kOpenaiBaseUrl = 'openai_base_url';
-  static const _kOpenaiModel = 'openai_model';
-  static const _kSupabaseUrl = 'supabase_url';
-  static const _kSupabaseKey = 'supabase_anon_key';
   static const _kDeviceId = 'device_id';
   static const _kOfflineSim = 'offline_simulation';
   static const _kLastSync = 'last_sync_time';
   static const _kSeeded = 'seeded_v1';
+  static const _kSyncPending = 'sync_pending';
 
   static const String kDefaultGeminiModel = 'gemini-2.5-flash';
 
-  /// Nilai awal opsional lewat `--dart-define` saat build/run.
-  static const String _envAiProvider = String.fromEnvironment('AI_PROVIDER');
-  static const String _envGeminiKey = String.fromEnvironment('GEMINI_API_KEY');
-  static const String _envGeminiModel =
-      String.fromEnvironment('GEMINI_MODEL', defaultValue: kDefaultGeminiModel);
-  static const String _envOpenaiKey = String.fromEnvironment('OPENAI_API_KEY');
-  static const String _envOpenaiBaseUrl =
-      String.fromEnvironment('OPENAI_BASE_URL');
-  static const String _envOpenaiModel =
-      String.fromEnvironment('OPENAI_MODEL');
-  static const String _envSupabaseUrl = String.fromEnvironment('SUPABASE_URL');
-  static const String _envSupabaseKey =
-      String.fromEnvironment('SUPABASE_ANON_KEY');
+  final String? _supabaseUrlOverride;
+  final String? _supabasePublishableKeyOverride;
+  final String? _aiProviderOverride;
+  final String? _geminiApiKeyOverride;
+  final String? _geminiModelOverride;
+  final String? _openaiApiKeyOverride;
+  final String? _openaiBaseUrlOverride;
+  final String? _openaiModelOverride;
+
+  SettingsRepository({
+    String? supabaseUrl,
+    String? supabasePublishableKey,
+    String? aiProvider,
+    String? geminiApiKey,
+    String? geminiModel,
+    String? openaiApiKey,
+    String? openaiBaseUrl,
+    String? openaiModel,
+  })  : _supabaseUrlOverride = supabaseUrl,
+        _supabasePublishableKeyOverride = supabasePublishableKey,
+        _aiProviderOverride = aiProvider,
+        _geminiApiKeyOverride = geminiApiKey,
+        _geminiModelOverride = geminiModel,
+        _openaiApiKeyOverride = openaiApiKey,
+        _openaiBaseUrlOverride = openaiBaseUrl,
+        _openaiModelOverride = openaiModel;
 
   SharedPreferences? _prefs;
 
@@ -55,119 +64,63 @@ class SettingsRepository {
     return p;
   }
 
-  // ---------- Persetujuan & AI ----------
+  // ---------- Persetujuan AI ----------
   bool get aiConsent => _p.getBool(_kAiConsent) ?? false;
   Future<void> setAiConsent(bool value) => _p.setBool(_kAiConsent, value);
 
-  /// Provider aktif: pilihan pengguna di Pengaturan, lalu --dart-define
-  /// AI_PROVIDER, bawaannya Gemini.
-  AiProvider get aiProvider {
-    final stored = (_p.getString(_kAiProvider) ?? '').trim();
-    if (stored.isNotEmpty) return AiProvider.fromCode(stored);
-    return AiProvider.fromCode(_envAiProvider.trim());
-  }
+  // ---------- Konfigurasi AI statis (lib/core/app_config.dart) ----------
 
-  Future<void> setAiProvider(AiProvider value) =>
-      _p.setString(_kAiProvider, value.code);
+  /// Provider aktif: nilai `AI_PROVIDER` di [AppConfig], bawaannya Gemini.
+  AiProvider get aiProvider =>
+      AiProvider.fromCode((_aiProviderOverride ?? AppConfig.aiProvider).trim());
 
   // ----- Google Gemini -----
-
-  /// Kunci API Gemini: prioritas dari pengaturan, lalu dari --dart-define.
-  String get geminiApiKey {
-    final stored = (_p.getString(_kGeminiKey) ?? '').trim();
-    return stored.isNotEmpty ? stored : _envGeminiKey.trim();
-  }
-
-  bool get geminiKeyFromEnv => (_p.getString(_kGeminiKey) ?? '').trim().isEmpty &&
-      _envGeminiKey.trim().isNotEmpty;
-  Future<void> setGeminiApiKey(String value) =>
-      _p.setString(_kGeminiKey, value.trim());
+  String get geminiApiKey =>
+      (_geminiApiKeyOverride ?? AppConfig.geminiApiKey).trim();
 
   String get geminiModel {
-    final stored = (_p.getString(_kGeminiModel) ?? '').trim();
-    if (stored.isNotEmpty) return stored;
-    return _envGeminiModel.trim().isEmpty
-        ? kDefaultGeminiModel
-        : _envGeminiModel.trim();
-  }
-
-  Future<void> setGeminiModel(String value) {
-    final v = value.trim();
-    return _p.setString(_kGeminiModel, v.isEmpty ? kDefaultGeminiModel : v);
+    final nilai = (_geminiModelOverride ?? AppConfig.geminiModel).trim();
+    return nilai.isEmpty ? kDefaultGeminiModel : nilai;
   }
 
   // ----- OpenAI-compatible (DeepSeek, OpenAI, OpenRouter, model lokal, dll.) -----
 
-  String get openaiApiKey {
-    final stored = (_p.getString(_kOpenaiKey) ?? '').trim();
-    return stored.isNotEmpty ? stored : _envOpenaiKey.trim();
-  }
+  String get openaiApiKey =>
+      (_openaiApiKeyOverride ?? AppConfig.openaiApiKey).trim();
 
-  bool get openaiKeyFromEnv => (_p.getString(_kOpenaiKey) ?? '').trim().isEmpty &&
-      _envOpenaiKey.trim().isNotEmpty;
-
-  Future<void> setOpenaiApiKey(String value) =>
-      _p.setString(_kOpenaiKey, value.trim());
-
-  /// Base URL tanpa garis miring di ujung. Bawaan mengikuti --dart-define
-  /// OPENAI_BASE_URL, lalu DeepSeek resmi (https://api.deepseek.com).
+  /// Base URL tanpa garis miring di ujung.
   String get openaiBaseUrl {
-    final stored = (_p.getString(_kOpenaiBaseUrl) ?? '').trim();
-    final nilai = stored.isNotEmpty ? stored : _envOpenaiBaseUrl.trim();
-    final hasil = nilai.isEmpty ? kDefaultBaseUrlOpenAi : nilai;
-    return hasil.replaceAll(RegExp(r'/+$'), '');
+    final nilai =
+        (_openaiBaseUrlOverride ?? AppConfig.openaiBaseUrl).trim();
+    final dasar = nilai.isEmpty ? kDefaultBaseUrlOpenAi : nilai;
+    return dasar.replaceAll(RegExp(r'/+$'), '');
   }
-
-  Future<void> setOpenaiBaseUrl(String value) =>
-      _p.setString(_kOpenaiBaseUrl, value.trim());
 
   String get openaiModel {
-    final stored = (_p.getString(_kOpenaiModel) ?? '').trim();
-    if (stored.isNotEmpty) return stored;
-    if (_envOpenaiModel.trim().isNotEmpty) return _envOpenaiModel.trim();
-    return modelBawaanOpenAi(openaiBaseUrl);
-  }
-
-  Future<void> setOpenaiModel(String value) {
-    final v = value.trim();
-    return _p.setString(
-      _kOpenaiModel,
-      v.isEmpty ? modelBawaanOpenAi(openaiBaseUrl) : v,
-    );
+    final nilai = (_openaiModelOverride ?? AppConfig.openaiModel).trim();
+    return nilai.isEmpty ? modelBawaanOpenAi(openaiBaseUrl) : nilai;
   }
 
   // ----- Ringkasan provider aktif (dipakai AppState & UI) -----
 
-  String get aiApiKey =>
-      aiProvider.isGemini ? geminiApiKey : openaiApiKey;
-  bool get aiKeyFromEnv =>
-      aiProvider.isGemini ? geminiKeyFromEnv : openaiKeyFromEnv;
+  String get aiApiKey => aiProvider.isGemini ? geminiApiKey : openaiApiKey;
   String get aiModel => aiProvider.isGemini ? geminiModel : openaiModel;
   String get aiBaseUrl => aiProvider.isGemini ? '' : openaiBaseUrl;
 
-  // ---------- Supabase ----------
+  // ---------- Supabase (konfigurasi statis di lib/core/app_config.dart) ----------
   /// Project URL API Supabase (bukan tautan dashboard). Tautan dashboard
-  /// yang mungkin tersimpan dari versi lama dirapikan otomatis menjadi
-  /// `https://<id-proyek>.supabase.co`.
-  String get supabaseUrl {
-    final stored = (_p.getString(_kSupabaseUrl) ?? '').trim();
-    return normalkanSupabaseUrl(stored.isNotEmpty ? stored : _envSupabaseUrl);
-  }
+  /// dirapikan otomatis menjadi `https://<id-proyek>.supabase.co`.
+  String get supabaseUrl => normalkanSupabaseUrl(
+      (_supabaseUrlOverride ?? AppConfig.supabaseUrl).trim());
 
-  bool get supabaseKeyFromEnv => (_p.getString(_kSupabaseKey) ?? '').trim().isEmpty &&
-      _envSupabaseKey.trim().isNotEmpty;
-  String get supabaseAnonKey {
-    final stored = (_p.getString(_kSupabaseKey) ?? '').trim();
-    return stored.isNotEmpty ? stored : _envSupabaseKey.trim();
-  }
-
-  Future<void> setSupabaseConfig(String url, String anonKey) async {
-    await _p.setString(_kSupabaseUrl, normalkanSupabaseUrl(url));
-    await _p.setString(_kSupabaseKey, anonKey.trim());
-  }
+  /// Publishable Key Supabase dari [AppConfig] (bisa ditimpa lewat
+  /// `--dart-define=SUPABASE_PUBLISHABLE_KEY=...`).
+  String get supabasePublishableKey =>
+      (_supabasePublishableKeyOverride ?? AppConfig.supabasePublishableKey)
+          .trim();
 
   bool get supabaseConfigured =>
-      supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+      supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
 
   // ---------- Perangkat (ID anonim, bukan data pribadi) ----------
   Future<String> getOrCreateDeviceId() async {
@@ -197,6 +150,11 @@ class SettingsRepository {
 
   Future<void> setLastSyncTime(DateTime time) =>
       _p.setString(_kLastSync, time.toIso8601String());
+
+  /// True bila ada perubahan lokal yang belum berhasil diunggah ke Supabase.
+  /// Disimpan agar unggahan otomatis dilanjutkan setelah aplikasi dibuka ulang.
+  bool get syncPending => _p.getBool(_kSyncPending) ?? false;
+  Future<void> setSyncPending(bool value) => _p.setBool(_kSyncPending, value);
 
   // ---------- Data contoh ----------
   bool get seeded => _p.getBool(_kSeeded) ?? false;

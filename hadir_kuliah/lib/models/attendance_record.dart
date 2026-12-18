@@ -1,4 +1,5 @@
 import '../core/formatters.dart';
+import '../core/sync_ids.dart';
 
 /// Status kehadiran satu pertemuan.
 enum AttendanceStatus {
@@ -88,8 +89,8 @@ class AttendanceRecord {
       );
 
   Map<String, Object?> toSyncMap(String deviceId) => {
-        'id': id,
-        'course_id': courseId,
+        'id': idSinkron(deviceId, id),
+        'course_id': idSinkron(deviceId, courseId),
         'date': date,
         'status': status.code,
         'note': note,

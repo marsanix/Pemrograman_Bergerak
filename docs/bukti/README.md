@@ -8,11 +8,18 @@ dilengkapi kelompok.
 
 ## 1. Yang sudah tersedia
 
-Tangkapan layar build web diambil ulang pada 16 Desember 2026 dari build
-terbaru setelah penyederhanaan aplikasi (Beranda dan cuaca dihapus; tab sekarang
-Jadwal, Tugas, Asisten AI, Pengaturan). Total ada 19 berkas yang mencakup
-keempat tab, formulir, lembar bawah, serta bagian atas sampai bawah halaman
-yang perlu digulir.
+Tangkapan layar build web diambil dari build rilis terbaru. Bagian Pengaturan
+diambil ulang pada 17 Desember 2026 setelah konfigurasi AI dipindah ke
+`lib/core/app_config.dart` dan status koneksi ditambahkan; bagian Asisten AI
+diambil ulang pada 18 Desember 2026 setelah pratinjau payload, teks prompt, dan
+baris status kunci API dihapus. Tangkapan layar 03g, 04a, dan 04c diambil ulang
+pada 18 Desember 2026 setelah sinkron otomatis dan status cloud Supabase
+ditambahkan; 04a dan 04c diambil ulang setelah card Data & Privasi dan Tentang &
+Sumber Data dihapus serta card Tentang menjadi Tentang Aplikasi (04d dihapus).
+Tab sekarang Jadwal, Tugas, Asisten AI,
+Pengaturan. Total ada 16 berkas yang mencakup keempat tab, formulir, lembar
+bawah, status offline, serta bagian atas sampai bawah halaman yang perlu
+digulir.
 
 | Berkas | Isi | Sumber |
 |--------|-----|--------|
@@ -25,16 +32,13 @@ yang perlu digulir.
 | `screenshots-web/02a-tugas-atas.png` | Tugas: filter dan kartu tugas (hitung mundur, prioritas, estimasi) | Build web |
 | `screenshots-web/02b-tugas-bawah.png` | Tugas bagian bawah setelah digulir | Build web |
 | `screenshots-web/02c-form-tugas.png` | Form Tambah Tugas | Build web |
-| `screenshots-web/03a-asisten-ai-atas.png` | Asisten AI bagian atas: kartu pengantar, persetujuan, status kunci, Langkah 1 | Build web |
-| `screenshots-web/03b-asisten-ai-pilih-tugas.png` | Asisten AI: lima tugas terpilih, slider waktu 2 jam, kartu transparansi, tombol Buat Rencana | Build web |
-| `screenshots-web/03c-asisten-ai-pratinjau-data.png` | Asisten AI: pratinjau JSON payload anonim yang akan dikirim | Build web |
-| `screenshots-web/03d-asisten-ai-prompt-sistem.png` | Asisten AI: teks prompt sistem dan aturan guardrail | Build web |
-| `screenshots-web/03e-asisten-ai-hasil-atas.png` | Asisten AI hasil mode simulasi bagian atas: label sumber, ringkasan, alokasi waktu | Build web |
+| `screenshots-web/03a-asisten-ai-atas.png` | Asisten AI bagian atas: kartu pengantar, sakelar persetujuan, Langkah 1 pilih tugas, Langkah 2 waktu belajar | Build web |
+| `screenshots-web/03b-asisten-ai-pilih-tugas.png` | Asisten AI: lima tugas terpilih, slider waktu 2 jam, tombol Buat Rencana, riwayat kosong | Build web |
+| `screenshots-web/03e-asisten-ai-hasil-atas.png` | Asisten AI hasil mode simulasi bagian atas: keterangan alasan mode simulasi lokal (persetujuan dan kunci API belum dikonfigurasi), label sumber, ringkasan, alokasi waktu | Build web |
 | `screenshots-web/03f-asisten-ai-hasil-bawah.png` | Asisten AI hasil bagian bawah: tips, peringatan, tombol, riwayat rencana | Build web |
-| `screenshots-web/04a-pengaturan-provider-ai.png` | Pengaturan bagian Provider AI (Google Gemini aktif): mode simulasi offline, pilihan provider, kunci API, model, persetujuan | Build web |
-| `screenshots-web/04b-pengaturan-openai-compatible.png` | Pengaturan bagian Provider AI dengan OpenAI-compatible aktif: preset DeepSeek dan OpenAI, Base URL, kunci API, nama model | Build web |
-| `screenshots-web/04c-pengaturan-sinkronisasi-cloud.png` | Pengaturan bagian Sinkronisasi Cloud (Supabase): Project URL, anon key, ID perangkat anonim, tombol sinkronisasi, panduan persiapan | Build web |
-| `screenshots-web/04d-pengaturan-data-privasi-dan-tentang.png` | Pengaturan bagian Data dan Privasi serta Tentang dan Sumber Data | Build web |
+| `screenshots-web/03g-asisten-ai-status-offline.png` | Asisten AI saat offline: pita status offline yang menyebut sinkronisasi cloud tertunda, kotak keterangan status offline, daftar tugas | Build web |
+| `screenshots-web/04a-pengaturan-status-koneksi-ai.png` | Pengaturan bagian atas: mode simulasi offline, kartu Status Koneksi & Konfigurasi AI (koneksi internet tersedia, kunci API belum dikonfigurasi, catatan bahwa pemeriksaan hanya jaringan, tombol Periksa Koneksi Jaringan), kartu Sinkronisasi Cloud, awal Tentang Aplikasi | Build web |
+| `screenshots-web/04c-pengaturan-sinkronisasi-cloud.png` | Pengaturan bagian Sinkronisasi Cloud (Supabase) dan Tentang Aplikasi: status cloud siap dipakai dengan keterangan unggah otomatis setelah setiap perubahan, Project URL dari `app_config.dart`, ID perangkat anonim, tombol Sinkronkan Sekarang, serta informasi aplikasi tanpa card Data & Privasi | Build web |
 | `../04-ai/hasil-evaluasi-mode-simulasi.md` dan `.json` | Hasil alat evaluasi AI untuk baseline simulasi lokal (14 kasus) | `dart run tool/ai_eval.dart --simulasi` |
 
 ## 2. Bukti yang masih harus dilengkapi
@@ -56,16 +60,15 @@ yang perlu digulir.
 
 - [ ] Jalankan `dart run tool/ai_eval.dart` dengan kunci API Gemini. Hasilnya `../04-ai/hasil-evaluasi-gemini.md` dan `.json`
 - [ ] (Disarankan) Jalankan juga dengan provider OpenAI-compatible: `dart run tool/ai_eval.dart --provider=openai --base-url=https://api.deepseek.com --model=deepseek-chat` memakai kunci DeepSeek. Hasilnya `../04-ai/hasil-evaluasi-deepseek.md` dan `.json`. Opsi OpenAI: `--base-url=https://api.openai.com/v1 --model=gpt-4o-mini` menghasilkan `../04-ai/hasil-evaluasi-openai.md` dan `.json`
-- [ ] Tangkapan layar tab Asisten AI saat memakai layanan AI setelah mengisi kunci dan menyalakan persetujuan. Hasil rencananya berlabel nama penyedia (Gemini AI, DeepSeek AI, atau OpenAI)
-- [ ] Tangkapan layar Pengaturan saat provider OpenAI-compatible dipilih dan preset DeepSeek atau OpenAI terisi
-- [ ] Tangkapan layar pratinjau "Lihat data yang dikirim ke AI" yang menunjukkan `[EMAIL]`, `[TELEPON]`, atau `[NOMOR_ID]` bila judul memuat data dummy tersebut
+- [ ] Tangkapan layar tab Asisten AI saat memakai layanan AI setelah mengisi kunci API di `lib/core/app_config.dart` (atau lewat `--dart-define`) dan menyalakan persetujuan. Hasil rencananya berlabel nama penyedia (Gemini AI, DeepSeek AI, atau OpenAI)
+- [ ] Tangkapan layar Pengaturan yang menampilkan status koneksi ke penyedia AI (konfigurasi statis dari `lib/core/app_config.dart`) serta tangkapan layar status offline di Asisten AI
 - [ ] Tangkapan layar pesan guardrail, misalnya judul tugas berisi kata "password" lalu diblokir
 - [ ] Penilaian manual 1 sampai 5 pada tabel di `hasil-evaluasi-gemini.md` sudah diisi
 - [ ] Opsional: tangkapan layar pesan error saat kunci salah, lalu tombol "Pakai Rencana Simulasi"
 
 ### D. Sinkronisasi Supabase (opsional, bila dijalankan)
 
-- [ ] Skrip `lampiran/supabase-schema.sql` sudah dijalankan di proyek Supabase sendiri, dan Project URL yang diisi berbentuk `https://<id-proyek>.supabase.co` (disalin dari tombol Connect, bukan tautan `supabase.com/dashboard/...`)
+- [ ] Skrip `lampiran/supabase-schema.sql` sudah dijalankan di proyek Supabase sendiri, lalu Project URL (`https://<id-proyek>.supabase.co`) dan Publishable Key diisi di `hadir_kuliah/lib/core/app_config.dart` sebelum build (bukan di layar Pengaturan)
 - [ ] Tangkapan layar pesan "Sinkronisasi berhasil" di Pengaturan
 - [ ] Tangkapan layar tabel `hk_courses`, `hk_attendance`, dan `hk_tasks` di Supabase Table Editor
 - [ ] Bila tidak dijalankan, tulis di laporan bahwa fitur sinkronisasi baru diuji dengan klien tiruan pada unit test dan belum diuji langsung karena tidak ada proyek Supabase yang dibagikan

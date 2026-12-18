@@ -1,3 +1,5 @@
+import '../core/sync_ids.dart';
+
 /// Prioritas tugas.
 enum TaskPriority {
   low('low', 'Rendah', 1),
@@ -123,8 +125,8 @@ class TaskItem {
       );
 
   Map<String, Object?> toSyncMap(String deviceId) => {
-        'id': id,
-        'course_id': courseId,
+        'id': idSinkron(deviceId, id),
+        'course_id': courseId == null ? null : idSinkron(deviceId, courseId!),
         'title': title,
         'notes': notes,
         'deadline': deadline.toIso8601String(),

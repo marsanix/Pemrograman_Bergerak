@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../services/koneksi_service.dart';
 import '../state/app_state.dart';
 import '../widgets/offline_banner.dart';
 import 'ai_planner_screen.dart';
@@ -19,7 +22,14 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
-  void _pindah(int i) => setState(() => _index = i);
+  void _pindah(int i) {
+    setState(() => _index = i);
+    // Saat membuka tab Asisten AI atau Pengaturan, periksa ulang koneksi
+    // ke penyedia AI agar status offline/online selalu terbaru.
+    if (i == 2 || i == 3) {
+      unawaited(context.read<AppState>().periksaKoneksiAi());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -83,15 +93,16 @@ class _HomeShellState extends State<HomeShell> {
       );
     }
 
-    final tampilBanner =
-        state.modeOfflineSimulasi || state.offlineTerdeteksi;
+    final tampilBanner = state.modeOfflineSimulasi ||
+        state.offlineTerdeteksi ||
+        state.statusKoneksi == StatusKoneksi.offline;
 
     final isi = IndexedStack(
       index: _index,
       children: [
         const CoursesScreen(),
         const TasksScreen(),
-        AiPlannerScreen(onBukaPengaturan: () => _pindah(3)),
+        const AiPlannerScreen(),
         const SettingsScreen(),
       ],
     );

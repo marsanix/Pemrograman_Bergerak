@@ -5,15 +5,17 @@
 --   1. Buat proyek gratis di https://supabase.com (pilih region terdekat, mis. Singapore).
 --   2. Buka Supabase Dashboard -> SQL Editor -> New query.
 --   3. Salin seluruh isi berkas ini, klik "Run".
---   4. Buka Project Settings -> API: salin "Project URL" dan kunci "anon" (publishable).
---   5. Di aplikasi: tab Pengaturan -> Sinkronisasi Cloud (Supabase) -> tempel keduanya
---      -> Simpan Konfigurasi -> Sinkronkan Sekarang.
+--   4. Buka Project Settings -> API: salin "Project URL" dan "Publishable Key"
+--      (dulu disebut anon key).
+--   5. Isi keduanya di hadir_kuliah/lib/core/app_config.dart (atau lewat
+--      --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_PUBLISHABLE_KEY=...),
+--      lalu build ulang aplikasi dan tekan Sinkronkan Sekarang di tab Pengaturan.
 --
 -- Desain keamanan:
 --   * Aplikasi TIDAK memakai akun/login. Setiap pemasangan aplikasi membuat
 --     "device_id" acak (96-bit) yang disimpan lokal dan dikirim di header
 --     `x-device-id` pada setiap permintaan.
---   * Row Level Security (RLS) membatasi anon key hanya untuk membaca/menulis
+--   * Row Level Security (RLS) membatasi Publishable Key hanya untuk membaca/menulis
 --     baris yang device_id-nya sama dengan header tersebut.
 --   * Ini adalah isolasi tingkat demo/akademik (bukan autentikasi penuh).
 --     Untuk produksi: gunakan Supabase Auth + kebijakan per pengguna.

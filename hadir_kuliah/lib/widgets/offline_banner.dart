@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../services/koneksi_service.dart';
 import '../state/app_state.dart';
 
 /// Pita status di atas konten utama. Muncul saat:
-/// - mode simulasi offline aktif, atau
+/// - mode simulasi offline aktif,
+/// - perangkat tidak terhubung ke internet (status offline), atau
 /// - panggilan jaringan terakhir gagal karena koneksi.
 /// Menegaskan bahwa data tetap tersimpan di perangkat.
 class OfflineBanner extends StatelessWidget {
@@ -13,12 +15,14 @@ class OfflineBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    if (!state.modeOfflineSimulasi && !state.offlineTerdeteksi) {
+    final offline = state.statusKoneksi == StatusKoneksi.offline ||
+        state.offlineTerdeteksi;
+    if (!state.modeOfflineSimulasi && !offline) {
       return const SizedBox.shrink();
     }
     final teks = state.modeOfflineSimulasi
-        ? 'Mode simulasi offline aktif. Fitur jaringan dimatikan, data tetap tersimpan di perangkat.'
-        : 'Koneksi bermasalah. Anda tetap bisa mencatat kehadiran dan tugas, data tersimpan di perangkat.';
+        ? 'Mode simulasi offline aktif. Fitur jaringan dimatikan dan sinkronisasi cloud tertunda, data tetap tersimpan di perangkat.'
+        : 'Status offline: tidak ada koneksi internet. Asisten AI tidak dapat digunakan dan sinkronisasi cloud tertunda, data tetap tersimpan di perangkat.';
     return Material(
       color: const Color(0xFFFFF4D6),
       child: SafeArea(

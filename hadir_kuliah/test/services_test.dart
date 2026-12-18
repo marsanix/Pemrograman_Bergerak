@@ -207,7 +207,7 @@ void main() {
       final service = SupabaseService(client: client);
       final hasil = await service.unggah(
         url: 'https://contoh.supabase.co/',
-        anonKey: 'anon-key',
+        publishableKey: 'publishable-key',
         deviceId: 'dev-abc',
         courses: [
           {'id': 'c1', 'name': 'MK'}
@@ -229,8 +229,8 @@ void main() {
       expect(request[1].url.path, '/rest/v1/hk_attendance');
       expect(request[2].url.path, '/rest/v1/hk_tasks');
       for (final r in request) {
-        expect(r.headers['apikey'], 'anon-key');
-        expect(r.headers['Authorization'], 'Bearer anon-key');
+        expect(r.headers['apikey'], 'publishable-key');
+        expect(r.headers['Authorization'], 'Bearer publishable-key');
         expect(r.headers['x-device-id'], 'dev-abc');
         expect(r.headers['Prefer'], 'resolution=merge-duplicates,return=minimal');
       }
@@ -245,7 +245,7 @@ void main() {
       final service = SupabaseService(client: client);
       await service.unggah(
         url: 'https://supabase.com/dashboard/project/bvlnsdacxuumgsshozdu',
-        anonKey: 'anon',
+        publishableKey: 'anon',
         deviceId: 'dev',
         courses: [
           {'id': 'c1'}
@@ -267,7 +267,7 @@ void main() {
       await expectLater(
         service.unggah(
           url: 'https://supabase.com/dashboard',
-          anonKey: 'anon',
+          publishableKey: 'anon',
           deviceId: 'dev',
           courses: [
             {'id': 'c1'}
@@ -289,7 +289,7 @@ void main() {
       }));
       await service.unggah(
         url: 'https://contoh.supabase.co',
-        anonKey: 'anon',
+        publishableKey: 'anon',
         deviceId: 'dev',
         courses: [],
         attendance: [],
@@ -305,7 +305,7 @@ void main() {
       await expectLater(
         service.unggah(
           url: 'https://contoh.supabase.co',
-          anonKey: 'anon',
+          publishableKey: 'anon',
           deviceId: 'dev',
           courses: [
             {'id': 'c1'}
@@ -318,6 +318,30 @@ void main() {
       );
     });
 
+    test('401 karena pelanggaran RLS -> pesan membedakan dari key salah',
+        () async {
+      final service = SupabaseService(
+        client: MockClient((_) async => http.Response(
+            '{"code":"42501","message":"new row violates row-level security policy for table \\"hk_courses\\""}',
+            401)),
+      );
+      await expectLater(
+        service.unggah(
+          url: 'https://contoh.supabase.co',
+          publishableKey: 'anon',
+          deviceId: 'dev',
+          courses: [
+            {'id': 'c1'}
+          ],
+          attendance: [],
+          tasks: [],
+        ),
+        throwsA(isA<AppException>()
+            .having((e) => e.message, 'message', contains('RLS'))
+            .having((e) => e.message, 'message', contains('perangkat lain'))),
+      );
+    });
+
     test('401 -> pesan akses ditolak', () async {
       final service = SupabaseService(
         client: MockClient((_) async => http.Response('denied', 401)),
@@ -325,7 +349,7 @@ void main() {
       await expectLater(
         service.unggah(
           url: 'https://contoh.supabase.co',
-          anonKey: 'salah',
+          publishableKey: 'salah',
           deviceId: 'dev',
           courses: [
             {'id': 'c1'}
@@ -345,7 +369,7 @@ void main() {
       await expectLater(
         service.unggah(
           url: '',
-          anonKey: '',
+          publishableKey: '',
           deviceId: 'dev',
           courses: [],
           attendance: [],
@@ -356,7 +380,7 @@ void main() {
       await expectLater(
         service.unggah(
           url: 'bukan-url',
-          anonKey: 'anon',
+          publishableKey: 'anon',
           deviceId: 'dev',
           courses: [],
           attendance: [],
@@ -373,7 +397,7 @@ void main() {
       await expectLater(
         service.unggah(
           url: 'https://contoh.supabase.co',
-          anonKey: 'anon',
+          publishableKey: 'anon',
           deviceId: 'dev',
           courses: [
             {'id': 'c1'}

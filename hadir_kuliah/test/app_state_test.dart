@@ -5,8 +5,10 @@ import 'package:hadir_kuliah/core/attendance_calculator.dart';
 import 'package:hadir_kuliah/models/ai_provider.dart';
 import 'package:hadir_kuliah/models/attendance_record.dart';
 import 'package:hadir_kuliah/models/course.dart';
+import 'package:hadir_kuliah/models/status_sinkron.dart';
 import 'package:hadir_kuliah/models/study_plan.dart';
 import 'package:hadir_kuliah/models/task_item.dart';
+import 'package:hadir_kuliah/services/koneksi_service.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -191,7 +193,8 @@ void main() {
         return http.Response(responsGeminiValid(), 200);
       });
       final state = await buatAppStateTes(
-        prefs: {'ai_consent': true, 'gemini_api_key': 'kunci-tes'},
+        prefs: {'ai_consent': true},
+        geminiApiKey: 'kunci-tes',
         aiClient: aiClient,
       );
       final now = DateTime.now();
@@ -223,7 +226,8 @@ void main() {
         return http.Response(responsGeminiValid(alokasiMenit: 30), 200);
       });
       final state = await buatAppStateTes(
-        prefs: {'ai_consent': true, 'gemini_api_key': 'kunci-tes'},
+        prefs: {'ai_consent': true},
+        geminiApiKey: 'kunci-tes',
         aiClient: aiClient,
       );
       final now = DateTime.now();
@@ -259,7 +263,8 @@ void main() {
     test('Gemini gagal -> error + tawaran simulasi; fallback berhasil', () async {
       final aiClient = MockClient((_) async => http.Response('error', 503));
       final state = await buatAppStateTes(
-        prefs: {'ai_consent': true, 'gemini_api_key': 'kunci-tes'},
+        prefs: {'ai_consent': true},
+        geminiApiKey: 'kunci-tes',
         aiClient: aiClient,
       );
       final tugas = state.tugasBelumSelesai.take(2).toList();
@@ -293,29 +298,81 @@ void main() {
       );
       expect(err, isNull);
       expect(state.aiPlan!.source, PlanSource.simulation);
-      expect(state.aiNotice, contains('Kunci API Gemini belum diatur'));
+      expect(state.aiNotice, contains('Mode simulasi lokal dipakai karena:'));
+      expect(
+          state.aiNotice,
+          contains(
+              'Kunci API Gemini belum dikonfigurasi. Isi geminiApiKey di lib/core/app_config.dart'));
       await state.tutup();
     });
 
-    test('mode offline aktif -> tidak pernah memanggil API', () async {
+    test('mode offline aktif -> Asisten AI tidak dapat digunakan', () async {
       var panggilanAi = 0;
       final aiClient = MockClient((_) async {
         panggilanAi++;
         return http.Response(responsGeminiValid(), 200);
       });
       final state = await buatAppStateTes(
-        prefs: {'ai_consent': true, 'gemini_api_key': 'kunci-tes'},
+        prefs: {'ai_consent': true},
+        geminiApiKey: 'kunci-tes',
         aiClient: aiClient,
       );
       await state.aturModeOfflineSimulasi(true);
+      expect(state.aiOnline, isFalse);
       final err = await state.buatRencanaBelajar(
         tugasPilihan: state.tugasBelumSelesai.take(1).toList(),
         menitTersedia: 60,
       );
-      expect(err, isNull);
+      expect(err, contains('Mode simulasi offline aktif'));
       expect(panggilanAi, 0);
-      expect(state.aiPlan!.source, PlanSource.simulation);
-      expect(state.aiNotice, contains('Mode simulasi offline aktif'));
+      expect(state.aiPlan, isNull);
+      expect(state.aiBisaSimulasi, isFalse);
+      await state.tutup();
+    });
+
+    test('tidak ada koneksi internet -> status offline dan AI tidak dipanggil',
+        () async {
+      var panggilanAi = 0;
+      final aiClient = MockClient((_) async {
+        panggilanAi++;
+        return http.Response(responsGeminiValid(), 200);
+      });
+      final state = await buatAppStateTes(
+        prefs: {'ai_consent': true},
+        geminiApiKey: 'kunci-tes',
+        aiClient: aiClient,
+        online: false,
+      );
+      await state.periksaKoneksiAi();
+      expect(state.statusKoneksi, StatusKoneksi.offline);
+      expect(state.aiOnline, isFalse);
+
+      final err = await state.buatRencanaBelajar(
+        tugasPilihan: state.tugasBelumSelesai.take(1).toList(),
+        menitTersedia: 60,
+      );
+      expect(err, contains('Status offline'));
+      expect(state.aiError, contains('tidak ada koneksi internet'));
+      expect(panggilanAi, 0);
+      expect(state.aiPlan, isNull);
+      expect(state.aiBisaSimulasi, isFalse);
+      await state.tutup();
+    });
+
+    test('koneksi kembali online setelah diperiksa ulang', () async {
+      var online = false;
+      final state = await buatAppStateTes(
+        prefs: {'ai_consent': true},
+        geminiApiKey: 'kunci-tes',
+        cekKoneksi: (_, _) async => online,
+      );
+      expect(await state.periksaKoneksiAi(), isFalse);
+      expect(state.statusKoneksi, StatusKoneksi.offline);
+
+      online = true;
+      expect(await state.periksaKoneksiAi(), isTrue);
+      expect(state.statusKoneksi, StatusKoneksi.online);
+      expect(state.aiOnline, isTrue);
       await state.tutup();
     });
 
@@ -333,20 +390,22 @@ void main() {
   });
 
   group('Sinkronisasi Supabase', () {
-    Map<String, Object> prefsSupa() => {
-          'supabase_url': 'https://contoh.supabase.co',
-          'supabase_anon_key': 'anon-key',
-        };
+    const supaUrl = 'https://contoh.supabase.co';
+    const supaKey = 'publishable-key';
 
     test('belum dikonfigurasi -> pesan jelas', () async {
-      final state = await buatAppStateTes();
+      final state = await buatAppStateTes(
+        supabaseUrl: '',
+        supabasePublishableKey: '',
+      );
       final err = await state.sinkronkanSekarang();
       expect(err, contains('belum dikonfigurasi'));
+      expect(err, contains('app_config.dart'));
       expect(state.syncError, contains('belum dikonfigurasi'));
       await state.tutup();
     });
 
-    test('Project URL dari tautan dashboard dinormalkan saat dibaca dan disimpan',
+    test('Project URL dari tautan dashboard dinormalkan saat dibaca',
         () async {
       final paths = <String>[];
       final client = MockClient((req) async {
@@ -354,11 +413,9 @@ void main() {
         return http.Response('', 201);
       });
       final state = await buatAppStateTes(
-        prefs: {
-          'supabase_url':
-              'https://supabase.com/dashboard/project/bvlnsdacxuumgsshozdu',
-          'supabase_anon_key': 'anon-key',
-        },
+        supabaseUrl:
+            'https://supabase.com/dashboard/project/bvlnsdacxuumgsshozdu',
+        supabasePublishableKey: 'publishable-key',
         supabaseClient: client,
       );
       expect(state.supabaseUrl, 'https://bvlnsdacxuumgsshozdu.supabase.co');
@@ -367,11 +424,6 @@ void main() {
       expect(err, isNull);
       expect(paths.first,
           'https://bvlnsdacxuumgsshozdu.supabase.co/rest/v1/hk_courses?on_conflict=id');
-
-      // Simpan ulang memakai tautan dashboard tetap tersimpan dalam bentuk rapi.
-      await state.aturSupabaseConfig(
-          'https://supabase.com/dashboard/project/proyekbaru123', 'anon-key');
-      expect(state.supabaseUrl, 'https://proyekbaru123.supabase.co');
       await state.tutup();
     });
 
@@ -382,7 +434,8 @@ void main() {
         return http.Response('', 201);
       });
       final state = await buatAppStateTes(
-        prefs: prefsSupa(),
+        supabaseUrl: supaUrl,
+        supabasePublishableKey: supaKey,
         supabaseClient: client,
       );
       expect(state.jumlahBelumSinkron, 26); // 20 kehadiran + 6 tugas
@@ -397,20 +450,262 @@ void main() {
         '/rest/v1/hk_tasks',
       ]);
 
-      // Perubahan baru menandai catatan kembali belum tersinkron.
+      // Perubahan baru otomatis diunggah ulang ke Supabase.
+      final sebelumPerubahan = paths.length;
       await state.catatKehadiran(
         courseId: 'c2',
         tanggal: DateTime(2026, 1, 6),
         status: AttendanceStatus.hadirOnline,
       );
-      expect(state.jumlahBelumSinkron, 1);
+      await state.tungguSinkronOtomatis();
+      expect(paths.length, sebelumPerubahan + 3);
+      expect(state.jumlahBelumSinkron, 0);
+      expect(state.kehadiranPada('c2', DateTime(2026, 1, 6))!.synced, isTrue);
+      expect(state.statusSinkronCloud, StatusSinkronCloud.siap);
+      await state.tutup();
+    });
+
+    test('ID baris cloud unik per perangkat dan referensi course_id tetap cocok',
+        () async {
+      final bodyPerTabel = <String, List<dynamic>>{};
+      final client = MockClient((req) async {
+        bodyPerTabel[req.url.path] = jsonDecode(req.body) as List<dynamic>;
+        return http.Response('', 201);
+      });
+      final state = await buatAppStateTes(
+        supabaseUrl: supaUrl,
+        supabasePublishableKey: supaKey,
+        supabaseClient: client,
+      );
+      await state.periksaKoneksiAi();
+      final now = DateTime.now();
+      await state.simpanMataKuliah(
+        Course(
+          id: 'mk-baru',
+          name: 'MK Baru',
+          code: 'IF399',
+          day: 1,
+          startTime: '08:00',
+          endTime: '10:00',
+          createdAt: now.toIso8601String(),
+        ),
+        baru: true,
+      );
+      await state.tungguSinkronOtomatis();
+
+      final dev = state.deviceId;
+      expect(dev, isNotEmpty);
+      final courses =
+          bodyPerTabel['/rest/v1/hk_courses']!.cast<Map<String, dynamic>>();
+      final attendance =
+          bodyPerTabel['/rest/v1/hk_attendance']!.cast<Map<String, dynamic>>();
+      final tasks =
+          bodyPerTabel['/rest/v1/hk_tasks']!.cast<Map<String, dynamic>>();
+      expect(courses.length, 5);
+      expect(courses.every((c) => c['id'] == '$dev:${c['id'].toString().split(':').last}'),
+          isTrue);
+      expect(courses.any((c) => c['id'] == '$dev:mk-baru'), isTrue);
+      expect(courses.any((c) => c['id'] == '$dev:c1'), isTrue);
+      expect(attendance.every((a) => a['id'].startsWith('$dev:')), isTrue);
+      expect(attendance.every((a) => a['course_id'].startsWith('$dev:')), isTrue);
+      expect(tasks.every((t) => t['id'].startsWith('$dev:')), isTrue);
+      expect(
+        tasks
+            .where((t) => t['course_id'] != null)
+            .every((t) => t['course_id'].startsWith('$dev:')),
+        isTrue,
+      );
+      await state.tutup();
+    });
+
+    test('tambah tugas otomatis diunggah ke Supabase saat online', () async {
+      final paths = <String>[];
+      final client = MockClient((req) async {
+        paths.add(req.url.path);
+        return http.Response('', 201);
+      });
+      final state = await buatAppStateTes(
+        supabaseUrl: supaUrl,
+        supabasePublishableKey: supaKey,
+        supabaseClient: client,
+      );
+      await state.periksaKoneksiAi();
+      expect(state.statusSinkronCloud, StatusSinkronCloud.siap);
+
+      final now = DateTime.now();
+      final tugas = TaskItem(
+        id: 'task-otomatis',
+        courseId: 'c2',
+        title: 'Tugas otomatis sinkron',
+        deadline: now.add(const Duration(days: 3)),
+        createdAt: now.toIso8601String(),
+        updatedAt: now.toIso8601String(),
+      );
+      expect(await state.simpanTugas(tugas, baru: true), isNull);
+      expect(state.tasks.firstWhere((t) => t.id == 'task-otomatis').synced,
+          isFalse);
+      await state.tungguSinkronOtomatis();
+
+      expect(paths, [
+        '/rest/v1/hk_courses',
+        '/rest/v1/hk_attendance',
+        '/rest/v1/hk_tasks',
+      ]);
+      expect(state.tasks.firstWhere((t) => t.id == 'task-otomatis').synced,
+          isTrue);
+      expect(state.lastSyncTime, isNotNull);
+      await state.tutup();
+    });
+
+    test('offline: perubahan tertunda lalu terunggah otomatis saat online',
+        () async {
+      var online = false;
+      var panggilan = 0;
+      final client = MockClient((_) async {
+        panggilan++;
+        return http.Response('', 201);
+      });
+      final state = await buatAppStateTes(
+        supabaseUrl: supaUrl,
+        supabasePublishableKey: supaKey,
+        supabaseClient: client,
+        cekKoneksi: (_, _) async => online,
+      );
+      await state.periksaKoneksiAi();
+      expect(state.statusSinkronCloud, StatusSinkronCloud.offline);
+
+      final tanggal = DateTime(2026, 2, 2);
+      await state.catatKehadiran(
+        courseId: 'c2',
+        tanggal: tanggal,
+        status: AttendanceStatus.hadirOffline,
+      );
+      await state.tungguSinkronOtomatis();
+      expect(panggilan, 0);
+      expect(state.kehadiranPada('c2', tanggal)!.synced, isFalse);
+      expect(state.statusSinkronCloud, StatusSinkronCloud.offline);
+
+      online = true;
+      expect(await state.periksaKoneksiAi(), isTrue);
+      await state.tungguSinkronOtomatis();
+      expect(panggilan, 3);
+      expect(state.kehadiranPada('c2', tanggal)!.synced, isTrue);
+      expect(state.jumlahBelumSinkron, 0);
+      expect(state.statusSinkronCloud, StatusSinkronCloud.siap);
+      await state.tutup();
+    });
+
+    test('gagal server saat sinkron otomatis -> status cloud gagal', () async {
+      final client = MockClient((_) async => http.Response('error', 500));
+      final state = await buatAppStateTes(
+        supabaseUrl: supaUrl,
+        supabasePublishableKey: supaKey,
+        supabaseClient: client,
+      );
+      await state.periksaKoneksiAi();
+      await state.catatKehadiran(
+        courseId: 'c2',
+        tanggal: DateTime(2026, 2, 3),
+        status: AttendanceStatus.izin,
+      );
+      await state.tungguSinkronOtomatis();
+      expect(state.statusSinkronCloud, StatusSinkronCloud.gagal);
+      expect(state.syncError, contains('bermasalah'));
+      expect(state.offlineTerdeteksi, isFalse);
+      expect(state.lastSyncTime, isNull);
+      expect(state.kehadiranPada('c2', DateTime(2026, 2, 3))!.synced, isFalse);
+      await state.tutup();
+    });
+
+    test('belum dikonfigurasi: perubahan tidak memicu jaringan, status belum siap',
+        () async {
+      var panggilan = 0;
+      final client = MockClient((_) async {
+        panggilan++;
+        return http.Response('', 201);
+      });
+      final state = await buatAppStateTes(supabaseClient: client);
+      expect(state.statusSinkronCloud, StatusSinkronCloud.belumSiap);
+      await state.catatKehadiran(
+        courseId: 'c2',
+        tanggal: DateTime(2026, 2, 4),
+        status: AttendanceStatus.hadirOnline,
+      );
+      await state.tungguSinkronOtomatis();
+      expect(panggilan, 0);
+      expect(state.statusSinkronCloud, StatusSinkronCloud.belumSiap);
+      await state.tutup();
+    });
+
+    test('mode simulasi offline: status offline, lalu tertunda sampai mode mati',
+        () async {
+      var panggilan = 0;
+      final client = MockClient((_) async {
+        panggilan++;
+        return http.Response('', 201);
+      });
+      final state = await buatAppStateTes(
+        supabaseUrl: supaUrl,
+        supabasePublishableKey: supaKey,
+        supabaseClient: client,
+      );
+      await state.aturModeOfflineSimulasi(true);
+      expect(state.statusSinkronCloud, StatusSinkronCloud.offline);
+      await state.catatKehadiran(
+        courseId: 'c2',
+        tanggal: DateTime(2026, 2, 5),
+        status: AttendanceStatus.hadirOnline,
+      );
+      await state.tungguSinkronOtomatis();
+      expect(panggilan, 0);
+
+      await state.aturModeOfflineSimulasi(false);
+      await state.tungguSinkronOtomatis();
+      expect(panggilan, 3);
+      expect(state.statusSinkronCloud, StatusSinkronCloud.siap);
+      await state.tutup();
+    });
+
+    test('perubahan tertunda diingat setelah aplikasi dibuka ulang', () async {
+      var panggilan = 0;
+      final client = MockClient((_) async {
+        panggilan++;
+        return http.Response('', 201);
+      });
+      final state = await buatAppStateTes(
+        prefs: {'sync_pending': true},
+        supabaseUrl: supaUrl,
+        supabasePublishableKey: supaKey,
+        supabaseClient: client,
+      );
+      expect(await state.periksaKoneksiAi(), isTrue);
+      await state.tungguSinkronOtomatis();
+      expect(panggilan, 3);
+      expect(state.statusSinkronCloud, StatusSinkronCloud.siap);
+      await state.tutup();
+    });
+
+    test('pemantauan koneksi berkala memeriksa ulang secara otomatis', () async {
+      var pemeriksaan = 0;
+      final state = await buatAppStateTes(
+        cekKoneksi: (_, _) async {
+          pemeriksaan++;
+          return true;
+        },
+        intervalCekKoneksi: const Duration(milliseconds: 20),
+      );
+      await state.periksaKoneksiAi();
+      final awal = pemeriksaan;
+      await Future<void>.delayed(const Duration(milliseconds: 90));
+      expect(pemeriksaan, greaterThan(awal));
       await state.tutup();
     });
 
     test('gagal 404 -> tetap belum tersinkron & pesan panduan SQL', () async {
       final client = MockClient((_) async => http.Response('no table', 404));
       final state = await buatAppStateTes(
-        prefs: prefsSupa(),
+        supabaseUrl: supaUrl,
+        supabasePublishableKey: supaKey,
         supabaseClient: client,
       );
       final err = await state.sinkronkanSekarang();
@@ -425,7 +720,8 @@ void main() {
       final client =
           MockClient((_) async => throw http.ClientException('offline'));
       final state = await buatAppStateTes(
-        prefs: prefsSupa(),
+        supabaseUrl: supaUrl,
+        supabasePublishableKey: supaKey,
         supabaseClient: client,
       );
       final err = await state.sinkronkanSekarang();
@@ -439,11 +735,10 @@ void main() {
   group('Data & privasi', () {
     test('ekspor JSON berisi data lokal tanpa kunci API', () async {
       final state = await buatAppStateTes(
-        prefs: {
-          'ai_consent': true,
-          'gemini_api_key': 'AKU-JANGAN-BOCOR',
-          'supabase_anon_key': 'anon-rahasia',
-        },
+        prefs: {'ai_consent': true},
+        geminiApiKey: 'AKU-JANGAN-BOCOR',
+        supabaseUrl: 'https://contoh.supabase.co',
+        supabasePublishableKey: 'anon-rahasia',
       );
       final json = state.buatEksporJson();
       final data = jsonDecode(json) as Map<String, dynamic>;
@@ -459,10 +754,8 @@ void main() {
 
     test('hapus semua data: data & pengaturan bersih, tidak seed ulang', () async {
       final state = await buatAppStateTes(
-        prefs: {
-          'ai_consent': true,
-          'gemini_api_key': 'kunci-tes',
-        },
+        prefs: {'ai_consent': true},
+        geminiApiKey: 'kunci-tes',
       );
       expect(state.courses, isNotEmpty);
       final err = await state.hapusSemuaData();
@@ -472,7 +765,8 @@ void main() {
       expect(state.attendance, isEmpty);
       expect(state.aiHistory, isEmpty);
       expect(state.aiConsent, isFalse);
-      expect(state.geminiKey, isEmpty);
+      // Konfigurasi statis di app_config.dart bukan data pengguna.
+      expect(state.geminiKey, 'kunci-tes');
 
       // Data contoh masih bisa dimuat ulang secara manual setelahnya.
       expect(await state.muatUlangDataContoh(), isNull);
@@ -493,7 +787,7 @@ void main() {
   });
 
   group('Asisten AI dengan provider OpenAI-compatible', () {
-    test('provider DeepSeek lewat preferensi memanggil endpoint chat completions',
+    test('provider DeepSeek lewat konfigurasi statis memanggil endpoint chat completions',
         () async {
       var panggilan = 0;
       late http.Request tertangkap;
@@ -503,13 +797,11 @@ void main() {
         return http.Response(responsOpenAiValid(alokasiMenit: 25), 200);
       });
       final state = await buatAppStateTes(
-        prefs: {
-          'ai_consent': true,
-          'ai_provider': 'openai',
-          'openai_api_key': 'kunci-ds',
-          'openai_base_url': 'https://api.deepseek.com',
-          'openai_model': 'deepseek-chat',
-        },
+        prefs: {'ai_consent': true},
+        aiProvider: 'openai',
+        openaiApiKey: 'kunci-ds',
+        openaiBaseUrl: 'https://api.deepseek.com',
+        openaiModel: 'deepseek-chat',
         aiClient: aiClient,
       );
       expect(state.aiProvider, AiProvider.openaiCompatible);
@@ -537,20 +829,22 @@ void main() {
       await state.tutup();
     });
 
-    test('ganti provider dan simpan konfigurasi lewat method AppState', () async {
+    test('konfigurasi statis provider OpenAI-compatible dipakai tanpa pengaturan aplikasi',
+        () async {
       late http.Request tertangkap;
       final aiClient = MockClient((req) async {
         tertangkap = req;
         return http.Response(responsOpenAiValid(alokasiMenit: 30), 200);
       });
-      final state = await buatAppStateTes(aiClient: aiClient);
-      expect(state.aiProvider, AiProvider.gemini);
-
-      await state.aturAiProvider(AiProvider.openaiCompatible);
-      await state.aturAiConsent(true);
-      await state.aturOpenaiBaseUrl('https://api.openai.com/v1');
-      await state.aturOpenaiKey('sk-tes');
-      await state.aturOpenaiModel('gpt-4o-mini');
+      final state = await buatAppStateTes(
+        prefs: {'ai_consent': true},
+        aiProvider: 'openai',
+        openaiBaseUrl: 'https://api.openai.com/v1',
+        openaiApiKey: 'sk-tes',
+        openaiModel: 'gpt-4o-mini',
+        aiClient: aiClient,
+      );
+      expect(state.aiProvider, AiProvider.openaiCompatible);
       expect(state.namaPenyediaAiAktif, 'OpenAI');
       expect(state.openaiModel, 'gpt-4o-mini');
       expect(state.geminiTerkonfigurasi, isFalse);
@@ -577,7 +871,8 @@ void main() {
         return http.Response(responsOpenAiValid(), 200);
       });
       final state = await buatAppStateTes(
-        prefs: {'ai_consent': true, 'ai_provider': 'openai'},
+        prefs: {'ai_consent': true},
+        aiProvider: 'openai',
         aiClient: aiClient,
       );
       final err = await state.buatRencanaBelajar(
@@ -587,8 +882,10 @@ void main() {
       expect(err, isNull);
       expect(panggilanAi, 0);
       expect(state.aiPlan!.source, PlanSource.simulation);
-      expect(state.aiNotice,
-          contains('Kunci API DeepSeek belum diatur di Pengaturan'));
+      expect(
+          state.aiNotice,
+          contains(
+              'Kunci API DeepSeek belum dikonfigurasi. Isi openaiApiKey di lib/core/app_config.dart'));
       await state.tutup();
     });
 
@@ -597,11 +894,9 @@ void main() {
       final aiClient = MockClient(
           (_) async => http.Response('{"error":"unauthorized"}', 401));
       final state = await buatAppStateTes(
-        prefs: {
-          'ai_consent': true,
-          'ai_provider': 'openai',
-          'openai_api_key': 'kunci-salah',
-        },
+        prefs: {'ai_consent': true},
+        aiProvider: 'openai',
+        openaiApiKey: 'kunci-salah',
         aiClient: aiClient,
       );
       final tugas = state.tugasBelumSelesai.take(2).toList();
@@ -628,7 +923,8 @@ void main() {
       final aiClient = MockClient(
           (_) async => http.Response(responsGeminiValid(alokasiMenit: 20), 200));
       final state = await buatAppStateTes(
-        prefs: {'ai_consent': true, 'gemini_api_key': 'kunci-g'},
+        prefs: {'ai_consent': true},
+        geminiApiKey: 'kunci-g',
         aiClient: aiClient,
       );
       expect(state.aiProvider, AiProvider.gemini);
@@ -644,28 +940,25 @@ void main() {
       await state.tutup();
     });
 
-    test('hapus semua data mengembalikan provider ke Gemini dan membersihkan kunci',
-        () async {
+    test('hapus semua data tidak mengubah konfigurasi statis AI', () async {
       final state = await buatAppStateTes(
-        prefs: {
-          'ai_consent': true,
-          'ai_provider': 'openai',
-          'openai_api_key': 'kunci-ds',
-          'openai_base_url': 'https://api.openai.com/v1',
-          'openai_model': 'gpt-4o-mini',
-          'gemini_api_key': 'kunci-g',
-        },
+        prefs: {'ai_consent': true},
+        aiProvider: 'openai',
+        openaiApiKey: 'kunci-ds',
+        openaiBaseUrl: 'https://api.openai.com/v1',
+        openaiModel: 'gpt-4o-mini',
       );
       expect(state.aiProvider, AiProvider.openaiCompatible);
       expect(state.openaiKey, 'kunci-ds');
       final err = await state.hapusSemuaData();
       expect(err, isNull);
-      expect(state.aiProvider, AiProvider.gemini);
-      expect(state.openaiKey, isEmpty);
-      expect(state.geminiKey, isEmpty);
-      expect(state.aiTerkonfigurasi, isFalse);
-      expect(state.openaiBaseUrl, kDefaultBaseUrlOpenAi);
-      expect(state.openaiModel, 'deepseek-chat');
+      expect(state.aiConsent, isFalse);
+      // Konfigurasi statis di app_config.dart tetap sama setelah data dihapus.
+      expect(state.aiProvider, AiProvider.openaiCompatible);
+      expect(state.openaiKey, 'kunci-ds');
+      expect(state.aiTerkonfigurasi, isTrue);
+      expect(state.openaiBaseUrl, 'https://api.openai.com/v1');
+      expect(state.openaiModel, 'gpt-4o-mini');
       await state.tutup();
     });
   });

@@ -7,8 +7,8 @@ import '../data/repositories/ai_history_repository.dart';
 import '../models/ai_provider.dart';
 import '../models/study_plan.dart';
 import '../models/task_item.dart';
+import '../services/koneksi_service.dart';
 import '../state/app_state.dart';
-import '../services/ai_guardrails.dart';
 import '../widgets/common_widgets.dart';
 
 /// Tab Asisten AI: membuat rencana belajar dari tugas terpilih.
@@ -16,12 +16,10 @@ import '../widgets/common_widgets.dart';
 /// Alur UX:
 /// 1. Pengguna memberi persetujuan (consent) sebelum data anonim dikirim.
 /// 2. Pengguna memilih tugas & waktu belajar yang tersedia.
-/// 3. Pengguna dapat melihat pratinjau data yang akan dikirim + prompt sistem.
-/// 4. Rencana ditampilkan lengkap dengan sumber, tips, dan peringatan.
-/// 5. Bila jaringan/API gagal, tersedia fallback "Rencana Simulasi".
+/// 3. Rencana ditampilkan lengkap dengan sumber, tips, dan peringatan.
+/// 4. Bila jaringan/API gagal, tersedia fallback "Rencana Simulasi".
 class AiPlannerScreen extends StatefulWidget {
-  final VoidCallback onBukaPengaturan;
-  const AiPlannerScreen({super.key, required this.onBukaPengaturan});
+  const AiPlannerScreen({super.key});
 
   @override
   State<AiPlannerScreen> createState() => _AiPlannerScreenState();
@@ -116,40 +114,18 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
     final tugasAktif = state.tugasBelumSelesai;
     final idAktif = tugasAktif.map((t) => t.id).toSet();
     _dipilih.removeWhere((id) => !idAktif.contains(id));
-    final tugasTerpilih =
-        tugasAktif.where((t) => _dipilih.contains(t.id)).toList();
 
+    final offline = state.statusKoneksi == StatusKoneksi.offline;
+    final memeriksa = state.sedangMemeriksaKoneksi;
     final pakaiAi = state.aiConsent &&
         state.aiTerkonfigurasi &&
-        !state.modeOfflineSimulasi;
+        state.aiOnline;
     // Nama penyedia untuk teks: "Gemini", "DeepSeek", "OpenAI", atau
     // "layanan AI" bila Base URL kustom tidak dikenali.
     final penyedia = state.namaPenyediaAiAktif;
     final penyediaTampil = penyedia == 'AI' ? state.aiProvider.label : penyedia;
     final tujuanAi = penyedia == 'AI' ? 'layanan AI' : penyedia;
     final labelTombolAi = penyedia == 'AI' ? 'AI' : penyedia;
-
-    // Pratinjau payload yang benar-benar akan dikirim (hasil anonimisasi).
-    String? pratinjau;
-    String? pratinjauError;
-    var redaksi = 0;
-    List<String> kategori = const [];
-    if (tugasTerpilih.isNotEmpty) {
-      try {
-        final prep = siapkanPermintaanAi(
-          tasks: tugasTerpilih,
-          courses: state.courses,
-          availableMinutes: _menit.round(),
-        );
-        pratinjau = prep.payloadPretty;
-        redaksi = prep.redactions;
-        kategori = prep.redactionCategories;
-      } on GuardrailBlockedException catch (e) {
-        pratinjauError = e.message;
-      } catch (e) {
-        pratinjauError = 'Gagal menyiapkan pratinjau: $e';
-      }
-    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Asisten AI')),
@@ -201,64 +177,35 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
           ),
           const SizedBox(height: 12),
 
-          // ---------- Persetujuan & status kunci ----------
+          if (offline) ...[
+            const InfoBox(
+              icon: Icons.cloud_off_outlined,
+              text: 'Status offline: tidak ada koneksi internet. '
+                  'Fitur Asisten AI tidak dapat digunakan sampai koneksi kembali. '
+                  'Data lokal tetap tersimpan di perangkat.',
+              warna: Color(0xFFB45309),
+            ),
+            const SizedBox(height: 12),
+          ],
+
+          // ---------- Persetujuan ----------
           Card(
             clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                SwitchListTile(
-                  secondary: Icon(Icons.privacy_tip_outlined,
-                      color: scheme.primary),
-                  title: Text(
-                    'Izinkan pengiriman data tugas anonim ke $tujuanAi',
-                    style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: const Text(
-                    'Data yang dikirim hanya: judul tugas yang sudah disamarkan, kode mata kuliah, sisa hari, estimasi menit, dan prioritas. '
-                    'Tanpa persetujuan ini, aplikasi memakai mode simulasi lokal.',
-                    style: TextStyle(fontSize: 12, height: 1.35),
-                  ),
-                  value: state.aiConsent,
-                  onChanged: (v) => state.aturAiConsent(v),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  dense: true,
-                  leading: Icon(
-                    state.aiTerkonfigurasi
-                        ? Icons.key_outlined
-                        : Icons.key_off_outlined,
-                    color: state.aiTerkonfigurasi
-                        ? const Color(0xFF15803D)
-                        : scheme.onSurfaceVariant,
-                  ),
-                  title: Text(
-                    state.aiTerkonfigurasi
-                        ? 'Kunci API ${penyedia == 'AI' ? state.aiProvider.label : penyedia} '
-                            '${state.aiKeyFromEnv ? "dari konfigurasi build" : "tersimpan di perangkat"}'
-                        : 'Kunci API ${penyedia == 'AI' ? state.aiProvider.label : penyedia} belum diatur',
-                    style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    pakaiAi
-                        ? 'Mode aktif: ${state.aiProvider.label} (${state.aiModel})'
-                        : 'Mode aktif: Simulasi lokal (tidak mengirim data ke internet)',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: pakaiAi
-                          ? const Color(0xFF15803D)
-                          : const Color(0xFFB45309),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  trailing: TextButton(
-                    onPressed: widget.onBukaPengaturan,
-                    child: const Text('Atur'),
-                  ),
-                ),
-              ],
+            child: SwitchListTile(
+              secondary:
+                  Icon(Icons.privacy_tip_outlined, color: scheme.primary),
+              title: Text(
+                'Izinkan pengiriman data tugas anonim ke $tujuanAi',
+                style: const TextStyle(
+                    fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                'Data yang dikirim hanya: judul tugas yang sudah disamarkan, kode mata kuliah, sisa hari, estimasi menit, dan prioritas. '
+                'Tanpa persetujuan ini, aplikasi memakai mode simulasi lokal.',
+                style: TextStyle(fontSize: 12, height: 1.35),
+              ),
+              value: state.aiConsent,
+              onChanged: (v) => state.aturAiConsent(v),
             ),
           ),
           const SizedBox(height: 12),
@@ -363,84 +310,11 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
-
-          // ---------- Transparansi: pratinjau payload & prompt ----------
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                Theme(
-                  data: theme.copyWith(dividerColor: Colors.transparent),
-                  child: ExpansionTile(
-                    leading: const Icon(Icons.data_object),
-                    title: const Text(
-                      'Lihat data yang dikirim ke AI',
-                      style:
-                          TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(
-                      tugasTerpilih.isEmpty
-                          ? 'Pilih tugas untuk melihat pratinjau'
-                          : pratinjauError != null
-                              ? 'Input diblokir guardrail, lihat detail'
-                              : '${tugasTerpilih.length} tugas • $redaksi data disamarkan'
-                                  '${kategori.isEmpty ? '' : ' (${kategori.map(AiSanitizer.labelKategori).join(', ')})'}',
-                      style: const TextStyle(fontSize: 11.5),
-                    ),
-                    childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                    children: [
-                      if (pratinjauError != null)
-                        InfoBox(
-                          icon: Icons.block_outlined,
-                          text: pratinjauError,
-                          warna: scheme.error,
-                        )
-                      else if (pratinjau != null) ...[
-                        _KotakKode(pratinjau, maxHeight: 240),
-                        const SizedBox(height: 8),
-                        const Text(
-                          '• ID tugas asli diganti T1, T2, ...\n'
-                          '• Email, nomor telepon, NIM/NIK, dan tautan disamarkan otomatis.\n'
-                          '• Nama, kredensial, dan pengaturan pribadi tidak pernah disertakan.',
-                          style: TextStyle(fontSize: 11.5, height: 1.4),
-                        ),
-                      ] else
-                        const Text(
-                          'Pilih minimal satu tugas untuk melihat pratinjau data.',
-                          style: TextStyle(fontSize: 12.5),
-                        ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1),
-                Theme(
-                  data: theme.copyWith(dividerColor: Colors.transparent),
-                  child: ExpansionTile(
-                    leading: const Icon(Icons.policy_outlined),
-                    title: const Text(
-                      'Lihat prompt sistem & aturan guardrail',
-                      style:
-                          TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: const Text(
-                      'Instruksi tetap yang membatasi perilaku AI',
-                      style: TextStyle(fontSize: 11.5),
-                    ),
-                    childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                    children: [
-                      _KotakKode(kAiSystemPrompt, maxHeight: 280),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
           const SizedBox(height: 14),
 
           // ---------- Tombol aksi ----------
           FilledButton.icon(
-            onPressed: (_dipilih.isEmpty || state.aiLoading)
+            onPressed: (_dipilih.isEmpty || state.aiLoading || !state.aiOnline)
                 ? null
                 : () => _buat(),
             icon: state.aiLoading
@@ -453,9 +327,13 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
             label: Text(
               state.aiLoading
                   ? 'Menyusun rencana...'
-                  : pakaiAi
-                      ? 'Buat Rencana dengan $labelTombolAi'
-                      : 'Buat Rencana (Mode Simulasi)',
+                  : !state.aiOnline
+                      ? (memeriksa
+                          ? 'Memeriksa koneksi...'
+                          : 'Buat Rencana (Offline)')
+                      : pakaiAi
+                          ? 'Buat Rencana dengan $labelTombolAi'
+                          : 'Buat Rencana (Mode Simulasi)',
             ),
           ),
           if (pakaiAi) ...[
@@ -470,9 +348,11 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
           ],
           const SizedBox(height: 4),
           Text(
-            pakaiAi
-                ? 'Dengan menekan tombol di atas, data tugas anonim pada pratinjau akan dikirim ke layanan $penyediaTampil (${state.aiModel}).'
-                : 'Mode simulasi berjalan sepenuhnya di perangkat Anda tanpa koneksi internet.',
+            offline
+                ? 'Asisten AI dinonaktifkan saat offline. Sambungkan perangkat ke internet lalu periksa koneksi kembali.'
+                : pakaiAi
+                    ? 'Dengan menekan tombol di atas, data tugas yang sudah disamarkan akan dikirim ke layanan $penyediaTampil (${state.aiModel}).'
+                    : 'Mode simulasi berjalan sepenuhnya di perangkat Anda tanpa koneksi internet.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
           ),
@@ -673,39 +553,6 @@ class _PilihanTugas extends StatelessWidget {
           fontSize: 11.5,
           color: terlambat ? scheme.error : scheme.onSurfaceVariant,
           fontWeight: terlambat ? FontWeight.w600 : FontWeight.w400,
-        ),
-      ),
-    );
-  }
-}
-
-class _KotakKode extends StatelessWidget {
-  final String teks;
-  final double maxHeight;
-  const _KotakKode(this.teks, {this.maxHeight = 240});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0F172A),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: SingleChildScrollView(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SelectableText(
-            teks,
-            style: const TextStyle(
-              fontFamily: 'monospace',
-              fontSize: 11,
-              height: 1.45,
-              color: Color(0xFFE2E8F0),
-            ),
-          ),
         ),
       ),
     );

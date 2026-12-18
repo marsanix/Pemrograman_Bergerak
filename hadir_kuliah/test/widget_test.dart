@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hadir_kuliah/core/theme.dart';
-import 'package:hadir_kuliah/models/ai_provider.dart';
+import 'package:hadir_kuliah/models/attendance_record.dart';
 import 'package:hadir_kuliah/models/study_plan.dart';
 import 'package:hadir_kuliah/screens/ai_planner_screen.dart';
 import 'package:hadir_kuliah/screens/home_shell.dart';
+import 'package:hadir_kuliah/screens/settings_screen.dart';
 import 'package:hadir_kuliah/state/app_state.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 
 import 'helpers/test_helpers.dart';
@@ -46,6 +49,13 @@ Finder _navTab(String label) => find.descendant(
 Finder _scrollAi() => find
     .descendant(
       of: find.byType(AiPlannerScreen),
+      matching: find.byType(Scrollable),
+    )
+    .first;
+
+Finder _scrollSettings() => find
+    .descendant(
+      of: find.byType(SettingsScreen),
       matching: find.byType(Scrollable),
     )
     .first;
@@ -262,12 +272,17 @@ void main() {
   });
 
   testWidgets(
-      'Pengaturan: pilih OpenAI-compatible, simpan kunci DeepSeek, lalu pakai preset OpenAI',
+      'Pengaturan: hanya menampilkan status koneksi AI tanpa isian konfigurasi',
       (tester) async {
     _siapkanLayar(tester);
     late AppState state;
     await tester.runAsync(() async {
-      state = await buatAppStateTes(tanpaIsolate: true);
+      state = await buatAppStateTes(
+        tanpaIsolate: true,
+        supabaseUrl: 'https://contoh.supabase.co',
+        supabasePublishableKey: '',
+        geminiApiKey: '',
+      );
     });
     addTearDown(() => tester.runAsync(state.tutup));
 
@@ -277,44 +292,157 @@ void main() {
     await tester.tap(_navTab('Pengaturan'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Google Gemini'), findsOneWidget);
-    final chipOpenAi = find.widgetWithText(ChoiceChip, 'OpenAI-compatible');
-    await tester.ensureVisible(chipOpenAi);
+    expect(find.text('Status Koneksi & Konfigurasi AI'), findsOneWidget);
+    expect(find.textContaining('Koneksi internet tersedia'), findsOneWidget);
+    expect(
+        find.textContaining('belum dikonfigurasi di lib/core/app_config.dart'),
+        findsOneWidget);
+    expect(find.textContaining('bukan memanggil API atau memvalidasi kunci'),
+        findsOneWidget);
+    expect(find.textContaining('memakai mode simulasi lokal'), findsOneWidget);
+    expect(find.text('Periksa Koneksi Jaringan'), findsOneWidget);
+
+    // Tombol Periksa Koneksi Jaringan jujur menyebut bahwa kunci belum diisi.
+    await tester.tap(find.text('Periksa Koneksi Jaringan'));
     await tester.pumpAndSettle();
-    await tester.tap(chipOpenAi);
+    expect(
+      find.textContaining(
+          'Koneksi jaringan tersedia, tetapi kunci API Gemini belum dikonfigurasi'),
+      findsOneWidget,
+    );
+
+    // Konfigurasi AI statis di AppConfig: tidak ada field isian, pilihan
+    // provider, maupun tombol simpan/hapus kunci di layar Pengaturan.
+    expect(find.text('Provider AI'), findsNothing);
+    expect(find.text('Base URL API'), findsNothing);
+    expect(find.text('Simpan Pengaturan AI'), findsNothing);
+    expect(find.text('Hapus Kunci'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(ChoiceChip), findsNothing);
+
+    // Supabase memakai konfigurasi statis AppConfig: tidak ada field isian
+    // maupun tombol simpan, hanya status dan tombol sinkronisasi.
+    await tester.scrollUntilVisible(
+      find.textContaining('Supabase belum dikonfigurasi'),
+      300,
+      scrollable: _scrollSettings(),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Supabase belum dikonfigurasi'), findsOneWidget);
+    expect(find.text('Sinkronkan Sekarang'), findsOneWidget);
+    expect(find.text('Simpan Konfigurasi'), findsNothing);
+    expect(find.text('Project URL'), findsNothing);
+
+    // Card Data & Privasi dihapus; Tentang hanya berisi informasi aplikasi.
+    await tester.scrollUntilVisible(
+      find.text('Tentang Aplikasi'),
+      300,
+      scrollable: _scrollSettings(),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tentang Aplikasi'), findsOneWidget);
+    expect(find.text('Tentang & Sumber Data'), findsNothing);
+    expect(find.text('Data & Privasi'), findsNothing);
+    expect(find.text('Ekspor data (JSON)'), findsNothing);
+    expect(find.text('Hapus semua data'), findsNothing);
+  });
+
+  testWidgets(
+      'Pengaturan: status Supabase siap lalu gagal mengikuti hasil sinkron otomatis',
+      (tester) async {
+    _siapkanLayar(tester);
+    var gagal = false;
+    final client = MockClient((_) async =>
+        http.Response(gagal ? 'error' : '', gagal ? 500 : 201));
+    late AppState state;
+    await tester.runAsync(() async {
+      state = await buatAppStateTes(
+        tanpaIsolate: true,
+        supabaseUrl: 'https://contoh.supabase.co',
+        supabasePublishableKey: 'publishable-key',
+        supabaseClient: client,
+      );
+      await state.periksaKoneksiAi();
+    });
+    addTearDown(() => tester.runAsync(state.tutup));
+
+    await tester.pumpWidget(_aplikasi(state));
+    await tester.pumpAndSettle();
+    await tester.tap(_navTab('Pengaturan'));
     await tester.pumpAndSettle();
 
-    expect(state.aiProvider, AiProvider.openaiCompatible);
-    expect(state.aiModel, 'deepseek-chat');
-    expect(find.text('Base URL API'), findsOneWidget);
-    expect(find.text('Preset:'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('Supabase siap dipakai'),
+      300,
+      scrollable: _scrollSettings(),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Supabase siap dipakai'), findsOneWidget);
+    expect(find.textContaining('diunggah otomatis ke Supabase'), findsOneWidget);
 
-    // Field berurutan: Base URL, Kunci API, Nama model, lalu field Supabase.
-    await tester.enterText(find.byType(TextField).at(1), 'kunci-uji-deepseek');
-    final tombolSimpan = find.text('Simpan Pengaturan AI');
-    await tester.ensureVisible(tombolSimpan);
+    await tester.runAsync(() async {
+      gagal = true;
+      await state.catatKehadiran(
+        courseId: 'c2',
+        tanggal: DateTime(2026, 3, 3),
+        status: AttendanceStatus.hadirOnline,
+      );
+      await state.tungguSinkronOtomatis();
+    });
     await tester.pumpAndSettle();
-    await tester.tap(tombolSimpan);
+    expect(find.textContaining('Sinkronisasi cloud gagal'), findsOneWidget);
+    expect(find.textContaining('tidak siap dipakai'), findsWidgets);
+    expect(find.textContaining('Server Supabase sedang bermasalah'),
+        findsOneWidget);
+  });
+
+  testWidgets(
+      'Status offline: pita, Pengaturan, dan Asisten AI menampilkan keterangan offline',
+      (tester) async {
+    _siapkanLayar(tester);
+    late AppState state;
+    await tester.runAsync(() async {
+      state = await buatAppStateTes(
+        tanpaIsolate: true,
+        prefs: {'ai_consent': true},
+        geminiApiKey: 'kunci-tes',
+        online: false,
+      );
+    });
+    addTearDown(() => tester.runAsync(state.tutup));
+
+    await tester.pumpWidget(_aplikasi(state));
     await tester.pumpAndSettle();
 
-    expect(state.openaiKey, 'kunci-uji-deepseek');
-    expect(state.openaiBaseUrl, 'https://api.deepseek.com');
-    expect(state.openaiModel, 'deepseek-chat');
-    expect(find.text('Hapus Kunci'), findsOneWidget);
+    // Pita status offline tampil di tab awal.
+    expect(
+      find.textContaining('Status offline: tidak ada koneksi internet'),
+      findsWidgets,
+    );
 
-    // Preset OpenAI mengisi Base URL dan model, lalu disimpan.
-    final presetOpenAi = find.widgetWithText(ActionChip, 'OpenAI');
-    await tester.ensureVisible(presetOpenAi);
+    // Pengaturan menampilkan status offline dan tombol periksa koneksi.
+    await tester.tap(_navTab('Pengaturan'));
     await tester.pumpAndSettle();
-    await tester.tap(presetOpenAi);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(tombolSimpan);
-    await tester.pumpAndSettle();
-    await tester.tap(tombolSimpan);
-    await tester.pumpAndSettle();
+    expect(find.text('Status Koneksi & Konfigurasi AI'), findsOneWidget);
+    expect(
+      find.textContaining(
+          'Status offline: tidak ada koneksi internet. Asisten AI tidak dapat digunakan'),
+      findsWidgets,
+    );
+    expect(find.text('Periksa Koneksi Jaringan'), findsOneWidget);
 
-    expect(state.openaiBaseUrl, 'https://api.openai.com/v1');
-    expect(state.openaiModel, 'gpt-4o-mini');
-    expect(state.namaPenyediaAiAktif, 'OpenAI');
+    // Asisten AI menonaktifkan tombol buat rencana saat offline.
+    await tester.tap(_navTab('Asisten AI'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Fitur Asisten AI tidak dapat digunakan'),
+      findsOneWidget,
+    );
+    final tombolOffline = find.widgetWithText(
+        FilledButton, 'Buat Rencana (Offline)');
+    await tester.scrollUntilVisible(tombolOffline, 300,
+        scrollable: _scrollAi());
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(tombolOffline).onPressed, isNull);
   });
 }

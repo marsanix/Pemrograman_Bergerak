@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:hadir_kuliah/data/database_schema.dart';
 import 'package:hadir_kuliah/data/settings_repository.dart';
 import 'package:hadir_kuliah/services/ai_service.dart';
+import 'package:hadir_kuliah/services/koneksi_service.dart';
 import 'package:hadir_kuliah/services/supabase_service.dart';
 import 'package:hadir_kuliah/state/app_state.dart';
 import 'package:http/http.dart' as http;
@@ -114,13 +115,38 @@ Future<AppState> buatAppStateTes({
   bool tanpaIsolate = false,
   http.Client? aiClient,
   http.Client? supabaseClient,
+  String? supabaseUrl,
+  String? supabasePublishableKey,
+  String? aiProvider,
+  String? geminiApiKey,
+  String? geminiModel,
+  String? openaiApiKey,
+  String? openaiBaseUrl,
+  String? openaiModel,
+  bool online = true,
+  CekKoneksi? cekKoneksi,
+  Duration? intervalCekKoneksi,
 }) async {
   final nilai = <String, Object>{...prefs};
   if (!seedOtomatis) nilai['seeded_v1'] = true;
   SharedPreferences.setMockInitialValues(nilai);
 
   final state = AppState(
-    settings: SettingsRepository(),
+    // Konfigurasi Supabase dan AI statis di AppConfig; tes dapat menimpanya
+    // lewat parameter di atas agar tidak bergantung pada isi app_config.dart.
+    // Bawaan tes Supabase kosong agar perubahan data tidak memicu unggahan.
+    settings: SettingsRepository(
+      supabaseUrl: supabaseUrl ?? '',
+      supabasePublishableKey: supabasePublishableKey ?? '',
+      aiProvider: aiProvider,
+      // Kunci bawaan tes selalu kosong agar tidak bergantung pada isi
+      // app_config.dart di mesin pengembang.
+      geminiApiKey: geminiApiKey ?? '',
+      geminiModel: geminiModel,
+      openaiApiKey: openaiApiKey ?? '',
+      openaiBaseUrl: openaiBaseUrl,
+      openaiModel: openaiModel,
+    ),
     openDatabaseFn: tanpaIsolate ? bukaDbTesTanpaIsolate : bukaDbTes,
     aiService: AiService(
       client: aiClient ??
@@ -130,6 +156,12 @@ Future<AppState> buatAppStateTes({
       client: supabaseClient ??
           MockClient((_) async => http.Response('', 201)),
     ),
+    koneksiService: KoneksiService(
+      cekKoneksi: cekKoneksi ?? (_, _) async => online,
+    ),
+    // Timer berkala dimatikan secara bawaan di tes agar tidak ada timer
+    // tertunda; tes yang menguji pemantauan koneksi dapat mengisinya.
+    intervalCekKoneksi: intervalCekKoneksi,
   );
   await state.init();
   return state;

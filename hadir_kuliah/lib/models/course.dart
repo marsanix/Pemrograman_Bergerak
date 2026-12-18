@@ -1,3 +1,5 @@
+import '../core/sync_ids.dart';
+
 /// Mode penyelenggaraan mata kuliah.
 enum CourseMode {
   tatapMuka('offline', 'Tatap Muka'),
@@ -110,9 +112,11 @@ class Course {
         createdAt: m['created_at'] as String,
       );
 
-  /// Representasi untuk sinkronisasi Supabase (ditambah device_id oleh service).
+  /// Representasi untuk sinkronisasi Supabase. `id` diberi awalan `device_id`
+  /// agar tidak bentrok dengan baris perangkat lain di tabel cloud.
   Map<String, Object?> toSyncMap(String deviceId) => {
         ...toMap(),
+        'id': idSinkron(deviceId, id),
         'device_id': deviceId,
       };
 }
