@@ -133,12 +133,18 @@ void main() {
     expect(state.tasks.firstWhere((t) => t.id == 't5').isDone, isTrue);
   });
 
-  testWidgets('Asisten AI: pilih semua tugas -> rencana mode simulasi tampil',
+  testWidgets('Asisten AI: pilih semua tugas -> rencana dari Gemini tampil',
       (tester) async {
     _siapkanLayar(tester);
     late AppState state;
     await tester.runAsync(() async {
-      state = await buatAppStateTes(tanpaIsolate: true);
+      state = await buatAppStateTes(
+        tanpaIsolate: true,
+        prefs: {'ai_consent': true},
+        geminiApiKey: 'kunci-tes',
+        aiClient: MockClient(
+            (_) async => http.Response(responsGeminiValid(alokasiMenit: 40), 200)),
+      );
     });
     addTearDown(() => tester.runAsync(state.tutup));
 
@@ -154,24 +160,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Pilih tugas (5 dipilih)'), findsOneWidget);
 
-    // Tanpa persetujuan & kunci API -> tombol memakai mode simulasi.
-    final tombol = find.text('Buat Rencana (Mode Simulasi)');
+    final tombol = find.text('Buat Rencana dengan Gemini');
     await tester.scrollUntilVisible(tombol, 300, scrollable: _scrollAi());
     await tester.pumpAndSettle();
+    expect(find.text('Buat Rencana Tanpa Internet (Simulasi)'), findsNothing);
     await tester.tap(tombol);
     await tester.pumpAndSettle();
 
     expect(state.aiPlan, isNotNull);
-    expect(state.aiPlan!.source, PlanSource.simulation);
+    expect(state.aiPlan!.source, PlanSource.gemini);
     expect(state.aiHistory.length, 1);
 
     // Hasil rencana muncul di bawah tombol (ListView membangun item saat terlihat).
     await tester.scrollUntilVisible(
-      find.text('Mode Simulasi (aturan lokal)'),
+      find.text('Gemini AI'),
       250,
       scrollable: _scrollAi(),
     );
-    expect(find.text('Mode Simulasi (aturan lokal)'), findsOneWidget);
+    expect(find.text('Gemini AI'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Alokasi Waktu'),
       200,
@@ -194,6 +200,49 @@ void main() {
           'HadirKuliah tidak mengirim nama, NIM, email, nomor telepon, atau kredensial ke layanan AI.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+      'Asisten AI: tombol nonaktif tanpa persetujuan atau tanpa kunci API',
+      (tester) async {
+    _siapkanLayar(tester);
+    late AppState state;
+    await tester.runAsync(() async {
+      state = await buatAppStateTes(tanpaIsolate: true);
+    });
+    addTearDown(() => tester.runAsync(state.tutup));
+
+    await tester.pumpWidget(_aplikasi(state));
+    await tester.pumpAndSettle();
+    await tester.tap(_navTab('Asisten AI'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pilih semua'));
+    await tester.pumpAndSettle();
+
+    final tombol = find.widgetWithText(FilledButton, 'Buat Rencana dengan Gemini');
+    await tester.scrollUntilVisible(tombol, 300, scrollable: _scrollAi());
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(tombol).onPressed, isNull);
+    await tester.scrollUntilVisible(
+      find.textContaining('Aktifkan persetujuan'),
+      150,
+      scrollable: _scrollAi(),
+    );
+    expect(find.textContaining('Aktifkan persetujuan'), findsOneWidget);
+
+    // Persetujuan aktif tetapi kunci API belum dikonfigurasi -> tetap nonaktif.
+    await tester.runAsync(() async {
+      await state.aturAiConsent(true);
+    });
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(tombol).onPressed, isNull);
+    await tester.scrollUntilVisible(
+      find.textContaining('Kunci API Gemini belum dikonfigurasi'),
+      150,
+      scrollable: _scrollAi(),
+    );
+    expect(find.textContaining('Kunci API Gemini belum dikonfigurasi'),
+        findsOneWidget);
   });
 
   testWidgets('Form mata kuliah: validasi input wajib lalu simpan',
@@ -297,9 +346,8 @@ void main() {
     expect(
         find.textContaining('belum dikonfigurasi di lib/core/app_config.dart'),
         findsOneWidget);
-    expect(find.textContaining('bukan memanggil API atau memvalidasi kunci'),
+    expect(find.textContaining('sehingga Asisten AI belum dapat digunakan'),
         findsOneWidget);
-    expect(find.textContaining('memakai mode simulasi lokal'), findsOneWidget);
     expect(find.text('Periksa Koneksi Jaringan'), findsOneWidget);
 
     // Tombol Periksa Koneksi Jaringan jujur menyebut bahwa kunci belum diisi.
@@ -378,7 +426,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('Supabase siap dipakai'), findsOneWidget);
-    expect(find.textContaining('diunggah otomatis ke Supabase'), findsOneWidget);
+    expect(find.textContaining('diunggah otomatis ke cloud'), findsOneWidget);
 
     await tester.runAsync(() async {
       gagal = true;

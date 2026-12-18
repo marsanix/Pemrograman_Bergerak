@@ -161,28 +161,27 @@ void main() {
   });
 
   group('Asisten AI', () {
-    test('tanpa persetujuan -> mode simulasi, payload anonim tersedia', () async {
+    test('tanpa persetujuan -> Asisten AI ditolak, 0 panggilan AI', () async {
       var panggilanAi = 0;
       final aiClient = MockClient((_) async {
         panggilanAi++;
         return http.Response(responsGeminiValid(), 200);
       });
-      final state = await buatAppStateTes(aiClient: aiClient);
+      final state = await buatAppStateTes(
+        geminiApiKey: 'kunci-tes',
+        aiClient: aiClient,
+      );
       final tugas = state.tugasBelumSelesai.take(2).toList();
 
       final err = await state.buatRencanaBelajar(
         tugasPilihan: tugas,
         menitTersedia: 90,
       );
-      expect(err, isNull);
+      expect(err, contains('Persetujuan'));
       expect(panggilanAi, 0);
-      expect(state.aiPlan, isNotNull);
-      expect(state.aiPlan!.source, PlanSource.simulation);
-      expect(state.aiPlan!.totalMinutes, lessThanOrEqualTo(90));
-      expect(state.aiNotice, contains('belum memberi persetujuan'));
-      expect(state.aiPayloadPretty, contains('"waktu_tersedia_menit": 90'));
-      expect(state.aiPayloadPretty, contains('"id": "T1"'));
-      expect(state.aiHistory.length, 1);
+      expect(state.aiPlan, isNull);
+      expect(state.aiError, contains('Persetujuan'));
+      expect(state.aiHistory, isEmpty);
       await state.tutup();
     });
 
@@ -260,8 +259,13 @@ void main() {
       await state.tutup();
     });
 
-    test('Gemini gagal -> error + tawaran simulasi; fallback berhasil', () async {
-      final aiClient = MockClient((_) async => http.Response('error', 503));
+    test('Gemini gagal -> error tanpa fallback; coba lagi berhasil', () async {
+      var panggilan = 0;
+      final aiClient = MockClient((_) async {
+        panggilan++;
+        if (panggilan == 1) return http.Response('error', 503);
+        return http.Response(responsGeminiValid(alokasiMenit: 30), 200);
+      });
       final state = await buatAppStateTes(
         prefs: {'ai_consent': true},
         geminiApiKey: 'kunci-tes',
@@ -275,34 +279,39 @@ void main() {
       );
       expect(err, contains('bermasalah'));
       expect(state.aiError, contains('bermasalah'));
-      expect(state.aiBisaSimulasi, isTrue);
       expect(state.aiPlan, isNull);
+      expect(state.aiHistory, isEmpty);
 
       final err2 = await state.buatRencanaBelajar(
         tugasPilihan: tugas,
         menitTersedia: 90,
-        paksaSimulasi: true,
       );
       expect(err2, isNull);
-      expect(state.aiPlan!.source, PlanSource.simulation);
+      expect(panggilan, 2);
+      expect(state.aiPlan!.source, PlanSource.gemini);
       expect(state.aiError, isNull);
-      expect(state.aiNotice, contains('Mode simulasi dipilih'));
+      expect(state.aiHistory.length, 1);
       await state.tutup();
     });
 
-    test('tanpa kunci API -> simulasi dengan pemberitahuan', () async {
-      final state = await buatAppStateTes(prefs: {'ai_consent': true});
+    test('tanpa kunci API -> Asisten AI tidak dapat digunakan', () async {
+      var panggilanAi = 0;
+      final state = await buatAppStateTes(
+        prefs: {'ai_consent': true},
+        aiClient: MockClient((_) async {
+          panggilanAi++;
+          return http.Response(responsGeminiValid(), 200);
+        }),
+      );
       final err = await state.buatRencanaBelajar(
         tugasPilihan: state.tugasBelumSelesai.take(1).toList(),
         menitTersedia: 60,
       );
-      expect(err, isNull);
-      expect(state.aiPlan!.source, PlanSource.simulation);
-      expect(state.aiNotice, contains('Mode simulasi lokal dipakai karena:'));
-      expect(
-          state.aiNotice,
-          contains(
-              'Kunci API Gemini belum dikonfigurasi. Isi geminiApiKey di lib/core/app_config.dart'));
+      expect(err, contains('belum dikonfigurasi'));
+      expect(err, contains('geminiApiKey'));
+      expect(panggilanAi, 0);
+      expect(state.aiPlan, isNull);
+      expect(state.aiHistory, isEmpty);
       await state.tutup();
     });
 
@@ -326,7 +335,6 @@ void main() {
       expect(err, contains('Mode simulasi offline aktif'));
       expect(panggilanAi, 0);
       expect(state.aiPlan, isNull);
-      expect(state.aiBisaSimulasi, isFalse);
       await state.tutup();
     });
 
@@ -355,7 +363,6 @@ void main() {
       expect(state.aiError, contains('tidak ada koneksi internet'));
       expect(panggilanAi, 0);
       expect(state.aiPlan, isNull);
-      expect(state.aiBisaSimulasi, isFalse);
       await state.tutup();
     });
 
@@ -377,7 +384,12 @@ void main() {
     });
 
     test('hapus riwayat AI', () async {
-      final state = await buatAppStateTes();
+      final state = await buatAppStateTes(
+        prefs: {'ai_consent': true},
+        geminiApiKey: 'kunci-tes',
+        aiClient: MockClient(
+            (_) async => http.Response(responsGeminiValid(), 200)),
+      );
       await state.buatRencanaBelajar(
         tugasPilihan: state.tugasBelumSelesai.take(1).toList(),
         menitTersedia: 60,
@@ -864,7 +876,7 @@ void main() {
       await state.tutup();
     });
 
-    test('provider OpenAI-compatible tanpa kunci memakai mode simulasi', () async {
+    test('provider OpenAI-compatible tanpa kunci tidak dapat digunakan', () async {
       var panggilanAi = 0;
       final aiClient = MockClient((_) async {
         panggilanAi++;
@@ -879,17 +891,15 @@ void main() {
         tugasPilihan: state.tugasBelumSelesai.take(1).toList(),
         menitTersedia: 60,
       );
-      expect(err, isNull);
+      expect(err, contains('belum dikonfigurasi'));
+      expect(err, contains('openaiApiKey'));
       expect(panggilanAi, 0);
-      expect(state.aiPlan!.source, PlanSource.simulation);
-      expect(
-          state.aiNotice,
-          contains(
-              'Kunci API DeepSeek belum dikonfigurasi. Isi openaiApiKey di lib/core/app_config.dart'));
+      expect(state.aiPlan, isNull);
+      expect(state.aiHistory, isEmpty);
       await state.tutup();
     });
 
-    test('kegagalan provider OpenAI (401) mengisi aiError dan menawarkan simulasi',
+    test('kegagalan provider OpenAI (401) mengisi aiError tanpa fallback',
         () async {
       final aiClient = MockClient(
           (_) async => http.Response('{"error":"unauthorized"}', 401));
@@ -906,16 +916,8 @@ void main() {
       );
       expect(err, contains('Kunci API tidak valid'));
       expect(state.aiError, contains('Kunci API tidak valid'));
-      expect(state.aiBisaSimulasi, isTrue);
       expect(state.aiPlan, isNull);
-
-      final err2 = await state.buatRencanaBelajar(
-        tugasPilihan: tugas,
-        menitTersedia: 90,
-        paksaSimulasi: true,
-      );
-      expect(err2, isNull);
-      expect(state.aiPlan!.source, PlanSource.simulation);
+      expect(state.aiHistory, isEmpty);
       await state.tutup();
     });
 

@@ -10,10 +10,12 @@ kehadiran kuliah hybrid (hadir tatap muka, hadir online, izin, sakit, alpha)
 beserta perhitungan toleransinya; (2) Manajemen Tugas; (3) Asisten Rencana
 Belajar berbasis Generative AI yang mendukung Google Gemini maupun penyedia
 OpenAI-compatible (DeepSeek resmi, OpenAI, OpenRouter, model lokal), dilengkapi
-guardrail serta mode simulasi lokal. Konfigurasi provider, kunci API, Base URL,
+guardrail. Konfigurasi provider, kunci API, Base URL,
 dan model AI disimpan statis di `hadir_kuliah/lib/core/app_config.dart` (bisa
 ditimpa lewat `--dart-define`), sehingga layar Pengaturan hanya menampilkan
-status koneksi ke penyedia AI. Saat perangkat offline, Asisten AI tidak dapat
+status koneksi ke penyedia AI. Asisten AI hanya dapat digunakan bila online, sudah
+memberi persetujuan, dan kunci API tersedia; bila belum, tombol rencana nonaktif
+dengan keterangan yang jelas. Saat perangkat offline, Asisten AI tidak dapat
 digunakan dan aplikasi menampilkan keterangan status offline. Sinkronisasi
 cadangan ke Supabase bersifat opsional, dan mode simulasi offline ada di tab
 Pengaturan. Fungsi ekspor, muat ulang data contoh, dan hapus semua data tetap
@@ -59,7 +61,7 @@ Konfigurasi berikut opsional dan tidak wajib untuk menjalankan aplikasi.
 
 | Fitur | Cara mengaktifkan |
 |-------|-------------------|
-| Asisten AI dengan Gemini | Isi kunci API Gemini (gratis di https://aistudio.google.com/apikey) pada `geminiApiKey` di `hadir_kuliah/lib/core/app_config.dart` atau lewat `--dart-define=GEMINI_API_KEY=...`, lalu nyalakan sakelar persetujuan di tab Asisten AI. Tanpa kunci, fitur berjalan dalam Mode Simulasi (aturan lokal). Tanpa koneksi internet, Asisten AI tidak dapat digunakan |
+| Asisten AI dengan Gemini | Isi kunci API Gemini (gratis di https://aistudio.google.com/apikey) pada `geminiApiKey` di `hadir_kuliah/lib/core/app_config.dart` atau lewat `--dart-define=GEMINI_API_KEY=...`, lalu nyalakan sakelar persetujuan di tab Asisten AI. Tanpa kunci atau tanpa persetujuan, Asisten AI tidak dapat digunakan. Tanpa koneksi internet, Asisten AI juga tidak dapat digunakan |
 | Asisten AI dengan DeepSeek atau OpenAI | Di `hadir_kuliah/lib/core/app_config.dart`, atur `aiProvider` menjadi `openai`, isi `openaiApiKey`, lalu sesuaikan `openaiBaseUrl` dan `openaiModel`. DeepSeek: `https://api.deepseek.com` dan `deepseek-chat`; OpenAI: `https://api.openai.com/v1` dan `gpt-4o-mini`. Bisa juga lewat `--dart-define` |
 | Sinkronisasi Supabase | Buat proyek gratis di supabase.com, jalankan `docs/lampiran/supabase-schema.sql` di SQL Editor, lalu isi Project URL dan Publishable Key di `hadir_kuliah/lib/core/app_config.dart` sebelum build (tidak perlu diisi di Pengaturan). Bisa juga ditimpa lewat `--dart-define=SUPABASE_URL=... --dart-define=SUPABASE_PUBLISHABLE_KEY=...`. Saat online, setiap perubahan data lokal otomatis diunggah ke Supabase; bila gagal atau offline, kartu status cloud di Pengaturan menunjukkan alasannya dan data tetap tersimpan lokal |
 | Konfigurasi lewat build | Gemini: `--dart-define=AI_PROVIDER=gemini --dart-define=GEMINI_API_KEY=... --dart-define=GEMINI_MODEL=gemini-2.5-flash`. DeepSeek/OpenAI: `--dart-define=AI_PROVIDER=openai --dart-define=OPENAI_API_KEY=... --dart-define=OPENAI_BASE_URL=https://api.deepseek.com --dart-define=OPENAI_MODEL=deepseek-chat`. Layar Pengaturan hanya menampilkan status jaringan dan status konfigurasi kunci AI. Tombol Periksa Koneksi Jaringan hanya memeriksa jaringan (bukan memanggil API atau memvalidasi kunci), dan `String.fromEnvironment` hanya membaca `--dart-define`, bukan variabel lingkungan sistem |
@@ -69,7 +71,7 @@ Konfigurasi berikut opsional dan tidak wajib untuk menjalankan aplikasi.
 ```powershell
 cd hadir_kuliah
 flutter analyze                  # hasil bersih: No issues found
-flutter test                     # 115 pengujian: unit, integrasi AppState dengan SQLite, dan widget
+flutter test                     # 116 pengujian: unit, integrasi AppState dengan SQLite, dan widget
 ```
 
 Evaluasi fitur AI memakai 14 kasus dummy di `assets/ai_test_cases.json`.

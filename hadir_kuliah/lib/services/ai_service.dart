@@ -229,7 +229,7 @@ class AiService {
     }
     if (status == 429) {
       return 'Batas penggunaan layanan AI tercapai (kode 429). '
-          'Tunggu beberapa saat, lalu coba lagi atau gunakan rencana simulasi.';
+          'Tunggu beberapa saat, lalu coba lagi.';
     }
     if (status >= 500) {
       return 'Layanan AI sedang bermasalah (kode $status). Coba lagi nanti.';
@@ -402,7 +402,7 @@ class AiService {
     }
     if (status == 429) {
       return 'Batas penggunaan layanan AI tercapai (kode 429). '
-          'Tunggu beberapa saat, lalu coba lagi atau gunakan rencana simulasi.';
+          'Tunggu beberapa saat, lalu coba lagi.';
     }
     if (status >= 500) {
       return 'Layanan AI sedang bermasalah (kode $status). Coba lagi nanti.';

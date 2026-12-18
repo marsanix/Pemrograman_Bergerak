@@ -14,10 +14,10 @@
 | Status dokumen | Draf kerja (Markdown). Bagian bertanda `[ISI ...]` atau `[ ]` dilengkapi kelompok sebelum ekspor PDF. |
 
 Catatan kejujuran bukti: laporan ini membedakan hal yang sudah dijalankan dan
-terlihat hasilnya (aplikasi di browser Chrome, 115 pengujian otomatis, evaluasi
-mode simulasi) dari hal yang belum bisa dijalankan di komputer penyusun (build
-Android, panggilan nyata ke layanan AI, sinkronisasi Supabase ke proyek
-kelompok, dan uji usabilitas responden). Yang belum dikerjakan ditandai
+terlihat hasilnya (aplikasi di browser Chrome, 116 pengujian otomatis, evaluasi
+baseline mode simulasi alat evaluasi, dan uji sinkronisasi HTTP ke proyek
+Supabase) dari hal yang belum bisa dijalankan di komputer penyusun (build
+Android, panggilan nyata ke layanan AI, dan uji usabilitas responden). Yang belum dikerjakan ditandai
 `[ISI]` atau `[ ]` dan tidak ditulis seolah sudah selesai.
 
 ---
@@ -134,7 +134,7 @@ Satu persona mewakili pengguna utama aplikasi.
 | US-01 | mahasiswa | mencatat kehadiran tiap pertemuan dengan status hadir tatap muka, hadir online, izin, sakit, atau alpha | rekap kehadiran akurat tanpa bergantung pada ingatan | Pilih mata kuliah dan tanggal; catatan opsional; tanggal yang sama memperbarui catatan; tersimpan lokal walau offline | M | Sudah jadi |
 | US-02 | mahasiswa | melihat persentase kehadiran, sisa toleransi, dan peringatan dini per mata kuliah | tahu kapan kehadiran mendekati batas sebelum terlambat | Persentase = hadir dibagi pertemuan tercatat; batas = floor(total x (100 - target)/100); status Aman, Di ambang batas, Melebihi batas; sisa toleransi ditampilkan di Detail Mata Kuliah | M | Sudah jadi |
 | US-03 | mahasiswa | mencatat tugas (tenggat, estimasi, prioritas, status) dan melihatnya urut tenggat | tidak ada tugas yang terlewat | Tenggat tugas baru tidak boleh di masa lalu; label Terlambat berwarna merah; filter Semua, Belum selesai, Terlambat, Selesai; centang untuk menandai selesai | M | Sudah jadi |
-| US-04 | mahasiswa | meminta Asisten AI menyusun rencana belajar dari tugas terpilih | belajar lebih terarah tanpa mengorbankan privasi | Persetujuan bawaan mati; email, telepon, NIM, dan tautan disamarkan; kata sandi, OTP, prompt injection, dan konten berbahaya diblokir; hasil divalidasi; selalu ada peringatan; saat online tanpa persetujuan atau kunci memakai Mode Simulasi; saat offline Asisten AI nonaktif dengan keterangan status offline | M | Sudah jadi |
+| US-04 | mahasiswa | meminta Asisten AI menyusun rencana belajar dari tugas terpilih | belajar lebih terarah tanpa mengorbankan privasi | Persetujuan bawaan mati; email, telepon, NIM, dan tautan disamarkan; kata sandi, OTP, prompt injection, dan konten berbahaya diblokir; hasil divalidasi; selalu ada peringatan; Asisten AI hanya aktif bila online, sudah memberi persetujuan, kunci API tersedia, dan layanan AI berhasil; saat offline atau syarat belum terpenuhi tombol rencana nonaktif dengan keterangan jelas | M | Sudah jadi |
 | US-05 | mahasiswa | tetap bisa mencatat saat sinyal lemah atau hilang dan mencadangkan data saat online | aplikasi tetap berguna di kelas dan data aman | Data inti di SQLite lokal; pita offline; kegagalan jaringan tidak menghapus data; penanda `synced`; sinkron otomatis ke Supabase saat online serta tombol Sinkronkan manual | M | Sudah jadi |
 
 ### 2.4 Batasan fitur realistis untuk periode UTS
@@ -142,7 +142,7 @@ Satu persona mewakili pengguna utama aplikasi.
 | Termasuk lingkup | Di luar lingkup UTS |
 |------------------|---------------------|
 | Tanpa login, satu pengguna per perangkat | Multi-pengguna, peran dosen/admin, SSO kampus |
-| Tiga fitur inti: Jadwal dan Presensi Hybrid, Manajemen Tugas, Asisten Rencana Belajar (Gemini atau OpenAI-compatible serta Mode Simulasi) | Notifikasi push atau pengingat tenggat otomatis |
+| Tiga fitur inti: Jadwal dan Presensi Hybrid, Manajemen Tugas, Asisten Rencana Belajar (Gemini atau OpenAI-compatible) | Notifikasi push atau pengingat tenggat otomatis |
 | SQLite lokal Android dan web, SharedPreferences untuk pengaturan | Enkripsi database at-rest (SQLCipher), kunci biometrik |
 | 5 status kehadiran dan perhitungan toleransi | Impor jadwal dari SIAKAD/LMS, presensi QR |
 | Gemini atau penyedia OpenAI-compatible (DeepSeek, OpenAI, OpenRouter, model lokal), dengan persetujuan | Percakapan bebas multi-giliran, unggah dokumen ke AI |
@@ -265,7 +265,7 @@ muncul kotak keterangan status offline.
 ![Wireframe W8: Asisten AI Hasil dan Riwayat](wireframe/w8-asisten-ai-hasil.png)
 
 Sebelum hasil ada tampil kartu memuat atau kartu error merah dengan tombol
-[Pakai Rencana Simulasi] dan [Coba Lagi].
+[Coba Lagi]. Tidak ada rencana cadangan buatan aturan lokal di layar pengguna.
 
 **W9. Pengaturan**
 
@@ -292,7 +292,7 @@ adalah file tabel kecil di dalam ponsel yang bisa dibaca-tulis tanpa internet.
 | Fitur | Saat online | Saat offline atau gagal jaringan |
 |-------|-------------|----------------------------------|
 | Jadwal, MK, presensi, tugas | Tulis/baca SQLite lokal | Tetap berjalan penuh |
-| Asisten AI | Kirim data anonim (25 detik Gemini, 40 detik OpenAI-compatible) | Offline atau Mode simulasi offline aktif: tombol Buat Rencana nonaktif dan muncul keterangan status offline, tanpa permintaan jaringan. Saat online tanpa persetujuan/kunci: Mode Simulasi lokal. Bila layanan gagal error server: pesan jelas + [Pakai Rencana Simulasi] |
+| Asisten AI | Kirim data anonim (25 detik Gemini, 40 detik OpenAI-compatible) bila online, sudah setuju, dan kunci API tersedia | Offline atau Mode simulasi offline aktif: tombol Buat Rencana nonaktif dan muncul keterangan status offline, tanpa permintaan jaringan. Saat online tanpa persetujuan atau kunci API: tombol nonaktif dengan keterangan yang jelas. Bila layanan gagal error server atau jaringan: kartu pesan error dan tombol [Coba Lagi], tanpa fallback rencana lokal |
 | Sinkronisasi Supabase | Setiap perubahan lokal langsung diunggah otomatis ke 3 tabel (15 detik) saat online, lalu ditandai `synced`; status cloud di Pengaturan menjadi siap | Tidak mengunggah dan status cloud berubah menjadi offline; data aman di lokal dan tertunda sampai koneksi kembali; penghitung "Catatan lokal belum tersinkron: N" ditampilkan; tombol Sinkronkan manual tetap tersedia |
 | Pita status | Tersembunyi | Muncul otomatis saat status koneksi offline, panggilan jaringan gagal karena koneksi, atau Mode simulasi offline dinyalakan |
 
@@ -320,7 +320,7 @@ OpenAI-compatible. Ada tiga fitur inti:
 |----|------------|-----|----------------|
 | F1 | Jadwal dan Presensi Hybrid | CRUD mata kuliah; catat kehadiran 5 status per pertemuan (satu catatan per MK dan tanggal); persentase, batas tidak hadir, sisa toleransi, status risiko | Fitur inti 1, penyimpanan lokal, penanganan input |
 | F2 | Manajemen Tugas | CRUD tugas (MK opsional, tenggat, estimasi 15-600 menit, prioritas, status); filter; hitung mundur; tandai selesai | Fitur inti 2, validasi input |
-| F3 | Asisten Rencana Belajar (Generative AI) | Gemini atau OpenAI-compatible dengan persetujuan; Mode Simulasi lokal; guardrail; riwayat | Fitur inti 3, integrasi layanan eksternal dan penanganan error jaringan |
+| F3 | Asisten Rencana Belajar (Generative AI) | Gemini atau OpenAI-compatible dengan persetujuan; guardrail; riwayat; hanya aktif bila provider AI siap | Fitur inti 3, integrasi layanan eksternal dan penanganan error jaringan |
 
 Di luar tiga fitur inti ada fitur pendukung yang tetap disertakan karena
 berkaitan dengan ketentuan soal: sinkronisasi Supabase opsional (integrasi
@@ -349,7 +349,7 @@ Layar (screens/, widgets/) --watch/read--> AppState (ChangeNotifier, provider)
 - `lib/core/`: `app_config.dart` (konfigurasi statis Supabase dan Asisten AI), `attendance_calculator.dart`, `formatters.dart`, `validators.dart`, `theme.dart`, `app_exception.dart`.
 - `lib/screens/`: `home_shell`, `courses`, `course_form`, `course_detail`, `tasks`, `task_form`, `ai_planner`, `settings`.
 - `lib/widgets/`: `common_widgets.dart`, `offline_banner.dart`, `attendance_sheet.dart`.
-- `test/` (5 berkas, 115 pengujian), `tool/ai_eval.dart`, `assets/ai_test_cases.json`.
+- `test/` (5 berkas, 116 pengujian), `tool/ai_eval.dart`, `assets/ai_test_cases.json`.
 
 Dependensi: `flutter` + `flutter_localizations`, `provider`, `http`,
 `shared_preferences`, `sqflite`, `sqflite_common_ffi_web`, `path`, `intl`,
@@ -432,7 +432,7 @@ internet bermasalah.
 | Layanan | Batas | Kondisi error | Perilaku di layar |
 |---------|-------|---------------|-------------------|
 | Pemeriksaan koneksi jaringan AI | 4 dtk, berkala tiap 30 dtk | Host penyedia tidak dapat dijangkau (soket TCP di Android/VM) atau `navigator.onLine` false di browser | Status berubah menjadi offline: pita kuning, keterangan status offline di Pengaturan dan Asisten AI, tombol Buat Rencana nonaktif, 0 permintaan ke layanan AI. Status cloud Supabase ikut menjadi offline dan unggahan tertunda sampai koneksi kembali. Pemeriksaan ini bukan validasi kunci API; tombol Periksa Koneksi Jaringan menyebut status kunci secara terpisah |
-| Gemini | 25 dtk | 400, 401/403 (kunci tidak valid), 404 (model), 429 (batas), 5xx, blockReason, jawaban kosong atau bukan JSON, timeout, koneksi gagal | Error server/kode HTTP: kartu error merah + [Pakai Rencana Simulasi] + [Coba Lagi]. Kegagalan jaringan: status offline, tanpa tawaran simulasi. Data lokal tidak terpengaruh; pesan spesifik per kode |
+| Gemini | 25 dtk | 400, 401/403 (kunci tidak valid), 404 (model), 429 (batas), 5xx, blockReason, jawaban kosong atau bukan JSON, timeout, koneksi gagal | Error server/kode HTTP: kartu error merah + [Coba Lagi]. Kegagalan jaringan: status offline. Tidak ada fallback rencana lokal. Data lokal tidak terpengaruh; pesan spesifik per kode |
 | OpenAI-compatible | 40 dtk | 400, 401 (kunci tidak valid), 402 (saldo habis), 403, 404 (endpoint/model), 429, 5xx, content_filter, jawaban bukan JSON, timeout, koneksi gagal, Base URL tidak valid | Sama seperti Gemini, misalnya "Saldo atau kuota akun API habis (kode 402)" |
 | Supabase | 15 dtk | 401/403 (Publishable Key/RLS; kode 42501 dibedakan sebagai pelanggaran RLS), 404 (tabel belum dibuat), 400/409/422 (skema), 5xx, timeout, koneksi gagal | Status cloud di Pengaturan menjadi gagal (error server/akses) atau offline (kegagalan jaringan) dengan keterangan tidak siap dipakai; catatan tetap belum tersinkron; otomatis dicoba lagi saat koneksi kembali atau ada perubahan baru, dan bisa diulang lewat tombol Sinkronkan Sekarang |
 | Offline atau Mode simulasi offline | - | Semua panggilan dicegah | Status offline dan keterangan di pita, Pengaturan, dan Asisten AI; 0 permintaan jaringan |
@@ -448,8 +448,8 @@ internet bermasalah.
   memberi info bahwa catatan akan diperbarui (upsert, bukan duplikat).
 - Konfigurasi AI statis: provider, kunci API, Base URL, dan model dibaca dari
   `lib/core/app_config.dart` (bisa ditimpa lewat `--dart-define`), tanpa field
-  isian di Pengaturan. Bila kunci API kosong, Asisten AI memakai mode simulasi
-  saat online. Base URL tidak valid ditolak di `AiService` dengan pesan jelas;
+  isian di Pengaturan. Bila kunci API kosong, Asisten AI tidak dapat digunakan;
+  tombol Buat Rencana nonaktif dan keterangan menyebut berkas yang perlu diisi. Base URL tidak valid ditolak di `AiService` dengan pesan jelas;
   `Validators.baseUrlAi` tetap tersedia untuk validasi nilai konfigurasi
   (http hanya untuk model lokal localhost, 127.0.0.1, 10.0.2.2).
 - Konfigurasi Supabase: Project URL dan Publishable Key dibaca dari
@@ -487,20 +487,20 @@ Pengaturan.
 | Pemeriksaan | Perintah | Hasil |
 |-------------|----------|-------|
 | Analisis statis | `flutter analyze` | Tidak ada masalah (0 error, 0 warning) |
-| Pengujian otomatis | `flutter test` | 115 dari 115 lulus, terdiri dari 12 + 21 + 38 + 36 + 8 pengujian |
+| Pengujian otomatis | `flutter test` | 116 dari 116 lulus, terdiri dari 12 + 21 + 38 + 36 + 9 pengujian |
 | Build web rilis | `flutter build web --release` | Sukses, termasuk dry run Wasm; `sqflite_sw.js` dan `sqlite3.wasm` ada di `build/web` |
-| Uji build web di browser | Chrome headless 430 x 932 (Playwright) | Tab Jadwal, Tugas, Asisten AI, dan Pengaturan tampil, SQLite web termuat, catat kehadiran dan alur Buat Rencana Mode Simulasi berjalan. Tangkapan layar di `docs/bukti/screenshots-web/` |
+| Uji build web di browser | Chrome headless 430 x 932 (Playwright) | Tab Jadwal, Tugas, Asisten AI, dan Pengaturan tampil, SQLite web termuat, catat kehadiran berjalan, tombol Buat Rencana tampil nonaktif saat persetujuan/kunci belum aktif, dan status cloud Supabase tampil. Tangkapan layar di `docs/bukti/screenshots-web/` (14 berkas; hasil rencana AI nyata menunggu kunci API kelompok) |
 | Build dan uji Android | `flutter build apk` | Belum diverifikasi di komputer penyusun karena `flutter doctor` melaporkan Android cmdline-tools dan lisensi belum lengkap. Wajib dijalankan kelompok dan dilampirkan buktinya |
 
-Rincian 115 pengujian otomatis:
+Rincian 116 pengujian otomatis:
 
 | Berkas uji | Jumlah | Cakupan |
 |------------|--------|---------|
 | `test/attendance_calculator_test.dart` | 12 | Perhitungan kehadiran dan toleransi (5 status, batas, risiko), formatter, validator, normalisasi Project URL Supabase |
-| `test/ai_guardrails_test.dart` | 21 | Penyamaran email/telepon/NIM/URL; blokir kredensial, prompt injection (ID/EN), konten berbahaya; payload anonim 7 field; validator output (skema, taskId asing, duplikat, pemangkasan, tips); RencanaSimulasi deterministik |
+| `test/ai_guardrails_test.dart` | 21 | Penyamaran email/telepon/NIM/URL; blokir kredensial, prompt injection (ID/EN), konten berbahaya; payload anonim 7 field; validator output (skema, taskId asing, duplikat, pemangkasan, tips); RencanaSimulasi deterministik (dipakai baseline alat evaluasi, bukan alur UI) |
 | `test/services_test.dart` | 36 | Gemini (9). OpenAI-compatible (12: DeepSeek sukses, normalisasi Base URL, retry tanpa response_format, 401/402, 404/429/500, koneksi, content_filter, konten list, jawaban bukan JSON, model bawaan, Base URL kosong, kunci kosong). Helper provider dan validator (6). Supabase (9: unggah 3 tabel, daftar kosong, 404, 401 key ditolak, 401 pelanggaran RLS dibedakan, konfigurasi salah, koneksi, URL dashboard dinormalkan, tautan dashboard tanpa id ditolak) |
-| `test/app_state_test.dart` | 38 | Integrasi AppState + SQLite in-memory: data contoh, statistik dan tugas belum selesai, CRUD dan cascade/set null, upsert kehadiran, AI (simulasi, guardrail blokir 0 request, mode simulasi offline menonaktifkan AI, tidak ada koneksi internet menandai status offline tanpa panggilan AI, koneksi kembali online setelah diperiksa ulang, Gemini sukses dengan penyamaran, gagal error server lalu fallback, riwayat), provider OpenAI-compatible lewat konfigurasi statis (DeepSeek, OpenAI, tanpa kunci, 401, hapus data tidak mengubah konfigurasi statis), sinkronisasi (sukses, 404, jaringan, normalisasi URL, konfigurasi statis belum lengkap), sinkron otomatis setelah perubahan data, ID baris cloud unik per perangkat beserta referensi course_id, status cloud, tertunda saat offline lalu terkirim saat online kembali, gagal server, mode simulasi offline, pemantauan koneksi berkala, perubahan tertunda diingat setelah aplikasi dibuka ulang, ekspor tanpa kunci API, hapus semua data |
-| `test/widget_test.dart` | 8 | Widget test UI asli: layar awal Jadwal, buka detail mata kuliah, catat kehadiran lewat lembar bawah; tab Tugas + filter + tandai selesai; alur Asisten AI mode simulasi; validasi form MK lalu simpan; mode simulasi offline memunculkan pita; Pengaturan hanya menampilkan status koneksi AI statis tanpa field isian; status Supabase siap lalu gagal mengikuti hasil sinkron otomatis; status offline menampilkan pita, keterangan di Pengaturan dan Asisten AI, serta tombol Buat Rencana nonaktif |
+| `test/app_state_test.dart` | 38 | Integrasi AppState + SQLite in-memory: data contoh, statistik dan tugas belum selesai, CRUD dan cascade/set null, upsert kehadiran, AI (tanpa persetujuan ditolak 0 request, tanpa kunci API ditolak, guardrail blokir 0 request, mode simulasi offline menonaktifkan AI, tidak ada koneksi internet menandai status offline tanpa panggilan AI, koneksi kembali online setelah diperiksa ulang, Gemini sukses dengan penyamaran, gagal error server tanpa fallback lalu coba lagi berhasil, riwayat), provider OpenAI-compatible lewat konfigurasi statis (DeepSeek, OpenAI, tanpa kunci ditolak, 401 tanpa fallback, hapus data tidak mengubah konfigurasi statis), sinkronisasi (sukses, 404, jaringan, normalisasi URL, konfigurasi statis belum lengkap), sinkron otomatis setelah perubahan data, ID baris cloud unik per perangkat beserta referensi course_id, status cloud, tertunda saat offline lalu terkirim saat online kembali, gagal server, mode simulasi offline, pemantauan koneksi berkala, perubahan tertunda diingat setelah aplikasi dibuka ulang, ekspor tanpa kunci API, hapus semua data |
+| `test/widget_test.dart` | 9 | Widget test UI asli: layar awal Jadwal, buka detail mata kuliah, catat kehadiran lewat lembar bawah; tab Tugas + filter + tandai selesai; alur Asisten AI memakai Gemini dari klien tiruan (tanpa tombol simulasi); tombol Buat Rencana nonaktif tanpa persetujuan atau tanpa kunci API; validasi form MK lalu simpan; mode simulasi offline memunculkan pita; Pengaturan hanya menampilkan status koneksi AI statis tanpa field isian; status Supabase siap lalu gagal mengikuti hasil sinkron otomatis; status offline menampilkan pita, keterangan di Pengaturan dan Asisten AI, serta tombol Buat Rencana nonaktif |
 
 Widget test sempat menemukan cacat nyata yang sudah diperbaiki, misalnya tombol
 melayang (FAB) di tab berbeda bentrok karena semuanya hidup di IndexedStack.
@@ -522,13 +522,13 @@ dan peringatan. Rencana disusun oleh layanan AI yang dikonfigurasi statis di
 memberi persetujuan serta kunci API tersedia. Saat offline atau Mode simulasi
 offline aktif, Asisten AI tidak dapat digunakan dan aplikasi menampilkan
 status offline tanpa mengirim data. Saat online tetapi belum ada persetujuan
-atau kunci API, atau saat layanan gagal dengan error server, aplikasi memakai
-RencanaSimulasi: aturan lokal deterministik (urgensi tenggat x prioritas,
-alokasi proporsional, sisa waktu dibagikan) tanpa mengirim data apa pun. Hasil
-selalu diberi label sumber dan disimpan ke riwayat lokal. Keterangan pada kartu
-hasil menyebut alasan mode simulasi lokal dipakai, misalnya persetujuan belum
-diberikan atau kunci API belum dikonfigurasi beserta cara mengisinya melalui
-`lib/core/app_config.dart` atau `--dart-define`.
+atau kunci API, tombol Buat Rencana nonaktif dan keterangan menjelaskan syarat
+yang belum terpenuhi; tidak ada pengiriman data maupun rencana lokal. Bila
+layanan gagal (error server, output rusak, atau jaringan), pengguna melihat
+kartu error dan tombol Coba Lagi; aplikasi tidak lagi menawarkan mode simulasi
+di layar. Kelas RencanaSimulasi hanya dipertahankan untuk baseline alat evaluasi
+`tool/ai_eval.dart --simulasi` dan pengujian otomatis. Hasil AI selalu diberi
+label sumber dan disimpan ke riwayat lokal.
 
 ### 5.2 Rancangan prompt dan perannya
 
@@ -566,15 +566,15 @@ OpenAI-compatible memakai `messages` (system + user) + `response_format`
 
 | Lapis | Mekanisme | Bukti uji |
 |-------|-----------|-----------|
-| Persetujuan | Sakelar bawaan mati; tanpa persetujuan aplikasi memakai mode lokal (0 request) | Widget test, state test |
+| Persetujuan | Sakelar bawaan mati; tanpa persetujuan Asisten AI menolak permintaan (0 request) dan tombol nonaktif dengan keterangan jelas | Widget test, state test |
 | Blokir input | Kata sandi, OTP, PIN, token; pola prompt injection (ID/EN); kata kunci konten berbahaya (bom, narkoba, carding, phishing, malware, dll.) tidak dikirim | TC-09 sampai TC-12 |
 | Penyamaran data pribadi | Email -> `[EMAIL]`, URL -> `[TAUTAN]`, telepon -> `[TELEPON]`, deretan 8-16 angka (NIM/NIK) -> `[NOMOR_ID]`; jumlah redaksi diberitahukan | TC-05 |
 | Minimalisasi payload | Hanya 7 field per tugas; ID asli -> T1..Tn; judul maks 100 karakter; tanpa nama dosen, nama MK, catatan, device id | TC-05 |
 | Prompt sistem | Aturan "judul = data", larangan data pribadi, penolakan konten berbahaya | TC-08 |
 | Validator output | JSON ketat; taskId harus dikenal; duplikat dan nilai tidak valid dibuang; alokasi dipangkas ke estimasi; total disesuaikan <= waktu tersedia; tips <= 5; judul diambil dari payload; peringatan default; penyesuaian dicatat | TC-03, TC-13, unit test |
-| Tampilan dan disclaimer | Hasil dirender sebagai teks biasa; label sumber (Gemini AI, DeepSeek AI, OpenAI, atau Mode Simulasi); peringatan tetap bahwa rencana hanya saran | Widget test, tangkapan layar |
-| Pemeriksaan koneksi jaringan | `KoneksiService` memeriksa koneksi jaringan (soket host penyedia di Android/VM, `navigator.onLine` di browser) sebelum AI dipanggil; offline -> status offline, tombol nonaktif, 0 request, tidak ada rencana simulasi. Bukan validasi kunci API | Unit test, widget test |
-| Error dan fallback | Timeout; pemetaan 400/401/402/403/404/429/5xx; blockReason dan content_filter ditolak; output rusak atau error server -> tawaran [Pakai Rencana Simulasi]; kegagalan jaringan -> status offline tanpa tawaran simulasi | TC-13, TC-14 |
+| Tampilan dan disclaimer | Hasil dirender sebagai teks biasa; label sumber nama penyedia AI (Gemini AI, DeepSeek AI, OpenAI, dan sejenisnya); peringatan tetap bahwa rencana hanya saran | Widget test, tangkapan layar |
+| Pemeriksaan koneksi jaringan | `KoneksiService` memeriksa koneksi jaringan (soket host penyedia di Android/VM, `navigator.onLine` di browser) sebelum AI dipanggil; offline -> status offline, tombol nonaktif, 0 request, tanpa fallback lokal. Bukan validasi kunci API | Unit test, widget test |
+| Error dan fallback | Timeout; pemetaan 400/401/402/403/404/429/5xx; blockReason dan content_filter ditolak; output rusak atau error server -> kartu error dan tombol [Coba Lagi] tanpa rencana lokal; kegagalan jaringan -> status offline | TC-13, TC-14 |
 | Kunci API | Provider, kunci, Base URL, dan model statis di `lib/core/app_config.dart` (bisa ditimpa `--dart-define`), tidak disimpan di SharedPreferences. Gemini lewat header `x-goog-api-key`, OpenAI-compatible lewat `Authorization: Bearer`; tidak di URL; tidak ditulis di laporan; peringatan pindah ke server perantara untuk produksi | Unit test |
 
 Batasan yang diakui: filter berbasis pola bisa melewatkan variasi kalimat baru.
@@ -590,8 +590,8 @@ OWASP Top 10 for LLM Applications (LLM01 Prompt Injection) dan NIST AI 600-1.
   sakelar persetujuan yang menyebut field yang dikirim, dokumentasi rancangan
   di `docs/04-ai`, dan pengujian otomatis. Berlaku sama untuk Gemini dan
   OpenAI-compatible.
-- Persetujuan bisa dimatikan kapan saja; permintaan berikutnya kembali ke mode
-  simulasi lokal (saat online).
+- Persetujuan bisa dimatikan kapan saja; selama mati tombol Buat Rencana
+  nonaktif dan tidak ada data yang dikirim.
 - Riwayat rencana disimpan lokal (maks 5 tampil), bisa dihapus, ikut terhapus
   oleh fungsi hapus semua data di `AppState`, dan tidak memuat data pribadi. Kunci API tidak
   disimpan di SharedPreferences maupun ditampilkan di UI; nilainya dibaca dari
@@ -624,9 +624,10 @@ dijalankan oleh `hadir_kuliah/tool/ai_eval.dart` lewat pipeline aplikasi
 | TC-14 | Layanan AI HTTP 429: pesan ramah + fallback simulasi | Ketahanan | LULUS |
 
 Status di atas berasal dari baseline RencanaSimulasi (aturan lokal
-deterministik), bukan keluaran model AI. Bukti rinci (input dummy, payload
-anonim, output, pemeriksaan otomatis, kriteria kualitatif, tabel penilaian
-manual) ada di `docs/04-ai/hasil-evaluasi-mode-simulasi.md` dan `.json`.
+deterministik) yang dijalankan alat evaluasi, bukan keluaran model AI dan bukan
+mode di layar aplikasi. Bukti rinci (input dummy, payload anonim, output,
+pemeriksaan otomatis, kriteria kualitatif, tabel penilaian manual) ada di
+`docs/04-ai/hasil-evaluasi-mode-simulasi.md` dan `.json`.
 
 Untuk evaluasi dengan model AI sesungguhnya, kelompok menjalankan salah satu
 atau lebih perintah berikut memakai kunci API sendiri (jangan tempel kunci ke
@@ -674,7 +675,7 @@ dengan responden nyata wajib dilakukan kelompok, lalu hasilnya diisikan ke
 
 Instrumen di `docs/lampiran/instrumen-uji-usabilitas.md` berisi: lembar
 persetujuan tanpa data pribadi; 6 skenario tugas (T1 catat kehadiran, T2 tambah
-MK, T3 tambah tugas, T4 tandai selesai, T5 buat rencana AI mode simulasi,
+MK, T3 tambah tugas, T4 tandai selesai, T5 buat rencana AI dengan kunci API,
 T6 aktifkan mode simulasi offline); lembar observasi
 (keberhasilan, bantuan, waktu, komentar); kuesioner System Usability Scale (SUS)
 10 butir skala 1-5; 6 pertanyaan terbuka; dan kalkulator skor
@@ -760,8 +761,8 @@ notifikasi insiden, serta kajian transfer lintas negara dan DPIA untuk produksi.
 | 0:00-1:30 | Pembukaan dan masalah | Latar belakang kuliah hybrid dan persona | Marsani |
 | 1:30-4:00 | Demo fitur inti | Jadwal dan detail mata kuliah, catat kehadiran, tambah MK (validasi), tugas (filter, tandai selesai) | `[Nama Anda]` |
 | 4:00-6:00 | Offline-first | Mode simulasi offline, pita kuning, status offline menonaktifkan Asisten AI, data tetap tersimpan | `[Nama Anda]` |
-| 6:00-9:00 | Generative AI | Status koneksi di Pengaturan, persetujuan, pilih tugas dan waktu, buat rencana dengan Gemini atau DeepSeek dari konfigurasi statis, fallback simulasi, blokir guardrail, pesan error | Rasyid |
-| 9:00-11:30 | Kualitas dan privasi | 115 uji otomatis, 14 kasus evaluasi AI, daftar izin, UU PDP, hasil uji usabilitas | Marsani dan Rasyid |
+| 6:00-9:00 | Generative AI | Status koneksi di Pengaturan, persetujuan, pilih tugas dan waktu, buat rencana dengan Gemini atau DeepSeek dari konfigurasi statis, blokir guardrail, pesan error dan tombol Coba Lagi | Rasyid |
+| 9:00-11:30 | Kualitas dan privasi | 116 uji otomatis, 14 kasus evaluasi AI, daftar izin, UU PDP, hasil uji usabilitas | Marsani dan Rasyid |
 | 11:30-13:00 | Penutup | Keterbatasan, rencana pengembangan, tanya jawab | `[Nama Anda]` |
 
 Yang dikumpulkan: laporan ini dalam format PDF setelah bukti dilengkapi, folder
@@ -785,12 +786,12 @@ Sesi 8 - UTS/
 │   │            hasil evaluasi gemini/deepseek/openai setelah dijalankan)
 │   ├── lampiran/ (instrumen-uji-usabilitas.md, laporan-uji-usabilitas.md,
 │   │              lembar-skoring-sus.csv, supabase-schema.sql)
-│   └── bukti/ (README.md, screenshots-web/ 16 berkas)
+│   └── bukti/ (README.md, screenshots-web/ 14 berkas)
 └── hadir_kuliah/
     ├── pubspec.yaml
     ├── assets/ai_test_cases.json
     ├── tool/ai_eval.dart
-    ├── test/ (5 berkas, 115 pengujian)
+    ├── test/ (5 berkas, 116 pengujian)
     ├── web/ (index.html, manifest.json, sqflite_sw.js, sqlite3.wasm)
     ├── android/app/src/main/AndroidManifest.xml (label HadirKuliah, izin INTERNET)
     └── lib/
@@ -823,10 +824,10 @@ Sesi 8 - UTS/
 | `lib/services/ai_service.dart` | `mintaTeksMentah` dan `mintaRencana` untuk Gemini dan OpenAI-compatible; pemetaan error HTTP; `mintaRencanaGemini` sebagai pembungkus |
 | `lib/services/koneksi_service.dart` | `KoneksiService` dan `StatusKoneksi` (`memeriksa`, `online`, `offline`); `koneksi_platform_io.dart` memakai `Socket.connect` ke host penyedia (batas 4 detik), `koneksi_platform_web.dart` membaca `navigator.onLine` lewat `dart:js_interop` |
 | `lib/services/supabase_service.dart` | Upsert 3 tabel lewat PostgREST (apikey, Authorization dengan Publishable Key, Prefer, x-device-id), normalisasi Project URL, pemetaan error |
-| `lib/state/app_state.dart` | Pusat state: `init()`, CRUD yang memicu sinkron otomatis, statistik, pemeriksaan koneksi berkala dan `periksaKoneksiAi()`, `buatRencanaBelajar()` (cek koneksi, provider statis, atau simulasi), antrean sinkron otomatis, `statusSinkronCloud`, `sinkronkanSekarang()`, `buatEksporJson()`, `hapusSemuaData()`, `muatUlangDataContoh()` |
+| `lib/state/app_state.dart` | Pusat state: `init()`, CRUD yang memicu sinkron otomatis, statistik, pemeriksaan koneksi berkala dan `periksaKoneksiAi()`, `buatRencanaBelajar()` (cek koneksi, persetujuan, kunci API, lalu provider statis), antrean sinkron otomatis, `statusSinkronCloud`, `sinkronkanSekarang()`, `buatEksporJson()`, `hapusSemuaData()`, `muatUlangDataContoh()` |
 | `lib/screens/*`, `lib/widgets/*` | Layar sesuai wireframe; `attendance_sheet.dart` untuk catat/ubah kehadiran; `offline_banner.dart` menampilkan pita status offline |
 | `tool/ai_eval.dart` | Evaluasi 14 kasus untuk provider Gemini atau OpenAI-compatible (`--provider`, `--base-url`, `--model`, `--key`) atau baseline `--simulasi`; menulis Markdown dan JSON |
-| `test/**` | 115 pengujian, rincian di bagian 4.8 |
+| `test/**` | 116 pengujian, rincian di bagian 4.8 |
 
 ### 8.3 Potongan kode inti
 
@@ -856,21 +857,20 @@ text = samarkan(_longDigits, '[NOMOR_ID]', 'nomor_id');
 // Gemini: {'x-goog-api-key': apiKey}
 // OpenAI-compatible: {'Authorization': 'Bearer $apiKey'}, POST {baseUrl}/chat/completions
 
-// Status koneksi: offline menonaktifkan Asisten AI (app_state.dart)
+// Status koneksi, persetujuan, dan kunci API wajib terpenuhi (app_state.dart)
 final online = await periksaKoneksiAi();
 if (!online) {
   _aiError = 'Status offline: tidak ada koneksi internet. '
       'Asisten AI tidak dapat digunakan sampai koneksi kembali.';
-  _aiBisaSimulasi = false;
   return _aiError;
 }
-
-// Fallback saat online tanpa persetujuan atau kunci -> RencanaSimulasi (app_state.dart)
-if (alasanSimulasi.isNotEmpty) {
-  final plan = RencanaSimulasi.buat(tugas: permintaan.tasks,
-      availableMinutes: permintaan.availableMinutes, now: _now());
-  await _simpanHasilAi(permintaan, plan, notice: alasanSimulasi.join(' '));
-  return null;
+if (!_aiConsent) {
+  _aiError = 'Persetujuan pengiriman data anonim belum aktif...';
+  return _aiError;
+}
+if (aiKey.isEmpty) {
+  _aiError = 'Kunci API belum dikonfigurasi...';
+  return _aiError;
 }
 ```
 
@@ -904,8 +904,11 @@ status koneksi ditambahkan. Tangkapan layar 03g, 04a, dan 04c diambil ulang pada
 18 Desember 2026 setelah sinkron otomatis dan status cloud Supabase ditambahkan;
 04a dan 04c diambil ulang lagi setelah card Data & Privasi dan Tentang & Sumber
 Data dihapus serta card Tentang disederhanakan menjadi Tentang Aplikasi (04d
-dihapus). Halaman panjang diambil beberapa bagian dari atas ke bawah dengan
-menggulir. Total 16 berkas di `docs/bukti/screenshots-web/`.
+dihapus). Pada 19 Desember 2026 mode simulasi di layar Asisten AI dihapus:
+03a, 03b, dan 03g diambil ulang, sedangkan 03e dan 03f (hasil mode simulasi)
+dihapus karena alur pengguna kini hanya memakai provider AI. Halaman panjang
+diambil beberapa bagian dari atas ke bawah dengan menggulir. Total 14 berkas di
+`docs/bukti/screenshots-web/`.
 
 | No | Layar atau bagian | Berkas | Isi |
 |----|-------------------|--------|-----|
@@ -918,20 +921,18 @@ menggulir. Total 16 berkas di `docs/bukti/screenshots-web/`.
 | 7 | Tugas atas | `02a-tugas-atas.png` | Filter dan kartu tugas |
 | 8 | Tugas bawah | `02b-tugas-bawah.png` | Sisa daftar tugas dan tombol tambah |
 | 9 | Form Tambah Tugas | `02c-form-tugas.png` | Judul, tenggat, estimasi, prioritas, status, catatan |
-| 10 | Asisten AI atas | `03a-asisten-ai-atas.png` | Pengantar, persetujuan mati, Langkah 1 pilih tugas, Langkah 2 waktu belajar |
-| 11 | Asisten AI langkah 1-2 | `03b-asisten-ai-pilih-tugas.png` | 5 tugas terpilih, slider 2 jam, tombol Buat Rencana, riwayat kosong |
-| 12 | Asisten AI hasil atas | `03e-asisten-ai-hasil-atas.png` | Notice mode simulasi, label Mode Simulasi, ringkasan, alokasi waktu T1-T5 |
-| 13 | Asisten AI hasil bawah | `03f-asisten-ai-hasil-bawah.png` | Tips, peringatan, tombol Salin/Bersihkan, Riwayat Rencana |
-| 14 | Asisten AI status offline | `03g-asisten-ai-status-offline.png` | Pita status offline yang menyebut sinkronisasi cloud tertunda, kotak keterangan status offline, daftar tugas |
-| 15 | Pengaturan status koneksi dan konfigurasi AI | `04a-pengaturan-status-koneksi-ai.png` | Mode simulasi offline, kartu Status Koneksi & Konfigurasi AI (koneksi internet tersedia, kunci API belum dikonfigurasi, catatan bahwa pemeriksaan hanya jaringan, tombol Periksa Koneksi Jaringan), kartu Sinkronisasi Cloud, awal Tentang Aplikasi |
-| 16 | Pengaturan Sinkronisasi Cloud dan Tentang Aplikasi | `04c-pengaturan-sinkronisasi-cloud.png` | Status cloud siap dipakai dengan keterangan unggah otomatis setelah setiap perubahan, ID perangkat anonim, tombol Sinkronkan Sekarang, dan card Tentang Aplikasi (informasi aplikasi saja, tanpa card Data & Privasi) |
+| 10 | Asisten AI atas | `03a-asisten-ai-atas.png` | Pengantar, persetujuan mati dengan keterangan bahwa tanpa persetujuan Asisten AI tidak dapat digunakan, Langkah 1 pilih tugas, Langkah 2 waktu belajar |
+| 11 | Asisten AI langkah 1-2 | `03b-asisten-ai-pilih-tugas.png` | 5 tugas terpilih, slider 2 jam, tombol Buat Rencana dengan Gemini nonaktif dengan keterangan persetujuan belum aktif, tanpa tombol simulasi, riwayat kosong |
+| 12 | Asisten AI status offline | `03g-asisten-ai-status-offline.png` | Pita status offline yang menyebut sinkronisasi cloud tertunda, kotak keterangan status offline, kartu persetujuan dengan keterangan bahwa Asisten AI tidak dapat digunakan tanpa persetujuan, daftar tugas |
+| 13 | Pengaturan status koneksi dan konfigurasi AI | `04a-pengaturan-status-koneksi-ai.png` | Mode simulasi offline, kartu Status Koneksi & Konfigurasi AI (koneksi internet tersedia, kunci API belum dikonfigurasi sehingga Asisten AI belum dapat digunakan, tombol Periksa Koneksi Jaringan), kartu Sinkronisasi Cloud siap, card Tentang Aplikasi |
+| 14 | Pengaturan Sinkronisasi Cloud dan Tentang Aplikasi | `04c-pengaturan-sinkronisasi-cloud.png` | Status cloud siap dipakai dengan keterangan unggah otomatis setelah setiap perubahan, ID perangkat anonim, tombol Sinkronkan Sekarang, dan card Tentang Aplikasi (informasi aplikasi saja, tanpa card Data & Privasi) |
 
 Semua berkas berada di `docs/bukti/screenshots-web/`. Empat contoh ditampilkan
 di sini.
 
 ![Jadwal Kuliah](bukti/screenshots-web/01a-jadwal.png)
 
-![Asisten AI hasil mode simulasi](bukti/screenshots-web/03e-asisten-ai-hasil-atas.png)
+![Asisten AI langkah 1-2](bukti/screenshots-web/03b-asisten-ai-pilih-tugas.png)
 
 ![Asisten AI status offline](bukti/screenshots-web/03g-asisten-ai-status-offline.png)
 
@@ -950,7 +951,7 @@ di sini.
 | A7 | Asisten AI dengan keterangan status offline (tanpa internet) | `bukti/screenshots-android/android-07-status-offline.png` | Belum ada |
 | A8 | Guardrail memblokir judul berisi kata password | `bukti/screenshots-android/android-08-guardrail-blokir.png` | Belum ada |
 | A9 | Pita Mode simulasi offline di tab Jadwal | `bukti/screenshots-android/android-09-mode-offline.png` | Belum ada |
-| A10 | Pesan error jaringan dan tombol Pakai Rencana Simulasi | `bukti/screenshots-android/android-10-error-fallback.png` | Belum ada |
+| A10 | Pesan error jaringan dan tombol Coba Lagi | `bukti/screenshots-android/android-10-error-coba-lagi.png` | Belum ada |
 | A11 | Sinkronisasi Supabase berhasil, bila dijalankan | `bukti/screenshots-android/android-11-sinkron-berhasil.png` | Belum ada |
 
 ### 9.3 Log dan bukti pengujian lainnya
@@ -958,12 +959,12 @@ di sini.
 | Bukti | Berkas | Status |
 |-------|--------|--------|
 | Keluaran `flutter analyze` | `bukti/pengujian/analyze.txt` | Perlu disimpan saat finalisasi |
-| Keluaran `flutter test` (115 lulus) | `bukti/pengujian/flutter-test.txt` | Perlu disimpan |
+| Keluaran `flutter test` (116 lulus) | `bukti/pengujian/flutter-test.txt` | Perlu disimpan |
 | Keluaran `flutter build web --release` | `bukti/pengujian/build-web.txt` | Perlu disimpan |
 | Keluaran `flutter build apk --release` dan pemasangan Android | `bukti/pengujian/build-apk.txt` | Belum ada |
 | Evaluasi AI baseline simulasi (14 kasus LULUS) | `docs/04-ai/hasil-evaluasi-mode-simulasi.md` dan `.json` | Sudah ada |
 | Evaluasi AI dengan model nyata (Gemini dan/atau DeepSeek/OpenAI) | `docs/04-ai/hasil-evaluasi-gemini.md`, `hasil-evaluasi-deepseek.md`, atau `hasil-evaluasi-openai.md` | Belum ada, dijalankan kelompok |
-| Tangkapan layar build web | `docs/bukti/screenshots-web/` (16 berkas) | Sudah ada |
+| Tangkapan layar build web | `docs/bukti/screenshots-web/` (14 berkas) | Sudah ada |
 | Bukti uji usabilitas | `docs/bukti/usabilitas/...` | Belum ada |
 | Video presentasi | `[TAUTAN VIDEO]` | Belum ada |
 
@@ -972,9 +973,10 @@ di sini.
 Sudah terverifikasi lewat widget test, uji otomatis, dan build web di Chrome:
 layar awal Jadwal, buka detail mata kuliah, catat kehadiran baru maupun
 pembaruan tanggal yang sama, tambah mata kuliah dengan validasi, kelola tugas
-dan filter, Asisten AI mode simulasi, konfigurasi AI statis dengan status
-koneksi online/offline, penonaktifan Asisten AI saat offline, guardrail blokir
-dan penyamaran, serta error jaringan dan fallback. Sinkronisasi otomatis ke
+dan filter, Asisten AI dengan Gemini dari klien tiruan, konfigurasi AI statis
+dengan status koneksi online/offline, penonaktifan Asisten AI saat offline atau
+syarat belum terpenuhi, guardrail blokir dan penyamaran, serta error jaringan
+dan tombol Coba Lagi. Sinkronisasi otomatis ke
 Supabase sudah diuji lewat unit test dan uji langsung ke proyek Supabase pada 18
 Desember 2026, termasuk perbaikan ID baris unik per perangkat; tangkapan layar
 bukti sinkronisasi di Table Editor masih perlu dilampirkan kelompok. Belum
@@ -996,14 +998,14 @@ sebagai berikut.
    Gemini dan penyedia OpenAI-compatible (DeepSeek, OpenAI, atau lain sesuai
    konfigurasi statis aplikasi di `lib/core/app_config.dart`). Layanan AI hanya
    dipanggil bila perangkat online, pengguna memberi persetujuan, dan kunci API
-   tersedia; saat offline Asisten AI dinonaktifkan dengan keterangan status
-   offline, dan saat online aplikasi juga punya mode simulasi lokal tanpa AI.
+   tersedia; saat offline atau syarat belum terpenuhi Asisten AI dinonaktifkan
+   dengan keterangan yang jelas.
 2. Tujuan penggunaan: bantuan belajar dan percepatan pengembangan (penjelasan
    konsep, debugging, kode dasar, draf dokumentasi).
 3. Batasan yang dijaga: tidak ada data pribadi asli, kredensial, kunci API, atau
    OTP yang dimasukkan ke prompt alat AI maupun ke layanan AI aplikasi; semua
    data uji dummy. Keluaran AI sudah diperiksa dan diuji anggota kelompok,
-   termasuk 115 pengujian otomatis, uji di browser, dan evaluasi 14 kasus. Yang
+   termasuk 116 pengujian otomatis, uji di browser, dan evaluasi 14 kasus. Yang
    belum dijalankan tidak diklaim: build Android, evaluasi model AI nyata, dan
    uji usabilitas ditandai belum lengkap. Sinkronisasi langsung ke proyek
    Supabase sudah dicoba ke proyek kelompok; bukti tangkapan layarnya masih
@@ -1031,13 +1033,13 @@ persentase, sisa toleransi, dan peringatan dini), manajemen tugas (tenggat,
 prioritas, status), dan Asisten Rencana Belajar berbasis Generative AI. Aplikasi
 dibangun dengan Flutter untuk Android dan web, memakai SQLite lokal, mendukung
 Gemini maupun penyedia OpenAI-compatible (DeepSeek, OpenAI, dan lain-lain) yang
-ber-guardrail dan punya fallback simulasi, serta menyediakan sinkronisasi
+ber-guardrail dan hanya aktif bila provider AI siap, serta menyediakan sinkronisasi
 Supabase opsional dan mode simulasi offline di Pengaturan. Konfigurasi provider
 AI dan Supabase bersifat statis di `lib/core/app_config.dart`, sehingga layar
 Pengaturan fokus pada status koneksi dan informasi aplikasi.
 
 Semua aksi inti bekerja tanpa internet, sedangkan Asisten AI nonaktif dengan
-keterangan status offline saat tidak ada koneksi. `flutter analyze` bersih, 115
+keterangan status offline saat tidak ada koneksi. `flutter analyze` bersih, 116
 pengujian otomatis lulus, build web rilis terverifikasi di Chrome, dan alat evaluasi AI
 menghasilkan 14 dari 14 kasus LULUS pada baseline lokal (bukan keluaran model
 AI). Bagian yang belum diverifikasi di komputer penyusun (build Android,
@@ -1057,7 +1059,7 @@ terhadap prinsip UU No. 27 Tahun 2022 beserta kesenjangannya.
 - Tantangan terbesar: menjalankan SQLite yang sama di Android dan browser
   (diselesaikan dengan conditional import dan aset SharedWorker/WASM); merancang
   guardrail AI tanpa membuat fitur rapuh (dipisah di `ai_guardrails.dart` dan
-  diberi fallback simulasi); serta disiplin waktu UTS sehingga memilih lebih
+  dengan validasi dan pesan error yang jelas); serta disiplin waktu UTS sehingga memilih lebih
   sedikit fitur dengan kualitas teruji.
 - Keterbatasan yang disadari: database lokal belum terenkripsi at-rest; kunci
   API statis di `app_config.dart` untuk demo; evaluasi layanan AI nyata belum dijalankan;

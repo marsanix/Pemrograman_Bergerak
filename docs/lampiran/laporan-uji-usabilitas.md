@@ -51,7 +51,7 @@ Tabel ini diisi dari lembar observasi. Rumus tingkat keberhasilan adalah
 | T2 | Tambah mata kuliah baru | | | | `__ persen` | `__ detik` |
 | T3 | Tambah tugas baru | | | | `__ persen` | `__ detik` |
 | T4 | Tandai tugas selesai | | | | `__ persen` | `__ detik` |
-| T5 | Buat rencana AI mode simulasi dari semua tugas aktif | | | | `__ persen` | `__ detik` |
+| T5 | Buat rencana AI dengan Gemini/DeepSeek dari semua tugas aktif | | | | `__ persen` | `__ detik` |
 | T6 | Aktifkan mode simulasi offline, buka Asisten AI, lihat keterangan status offline dan tombol nonaktif | | | | `__ persen` | `__ detik` |
 
 ### 3.2 Catatan kesulitan per tugas
@@ -102,7 +102,7 @@ Ringkasan jawaban pertanyaan terbuka:
 1. Bagian paling mudah dan paling membingungkan: `[isi]`
 2. Pemahaman persentase kehadiran dan sisa toleransi: `[isi, berapa responden yang paham]`
 3. Rasa aman memasukkan data tugas: `[isi]`
-4. Pemahaman perbedaan hasil layanan AI (Gemini/DeepSeek) dan Mode Simulasi: `[isi]`
+4. Pemahaman pesan error layanan AI dan tombol Coba Lagi: `[isi]`
 5. Kegunaan saat offline: `[isi, berapa responden yang setuju aplikasi tetap berguna]`
 6. Saran perbaikan utama: `[isi, urutkan dari yang paling sering muncul]`
 

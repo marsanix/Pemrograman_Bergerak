@@ -232,7 +232,6 @@ class AppState extends ChangeNotifier {
   bool _aiLoading = false;
   StudyPlan? _aiPlan;
   String? _aiError;
-  bool _aiBisaSimulasi = false;
   String? _aiNotice;
   String _aiPayloadPretty = '';
   int _aiRedactions = 0;
@@ -241,7 +240,6 @@ class AppState extends ChangeNotifier {
   bool get aiLoading => _aiLoading;
   StudyPlan? get aiPlan => _aiPlan;
   String? get aiError => _aiError;
-  bool get aiBisaSimulasi => _aiBisaSimulasi;
   String? get aiNotice => _aiNotice;
   String get aiPayloadPretty => _aiPayloadPretty;
   int get aiRedactions => _aiRedactions;
@@ -506,26 +504,21 @@ class AppState extends ChangeNotifier {
   }
 
   // =====================================================================
-  // ASISTEN AI (Generative AI + guardrail + fallback simulasi)
+  // ASISTEN AI (Generative AI + guardrail)
   // =====================================================================
 
-  /// Membuat rencana belajar.
+  /// Membuat rencana belajar dengan provider AI yang dikonfigurasi.
   ///
-  /// - Bila perangkat offline atau mode simulasi offline aktif -> Asisten AI
-  ///   tidak dapat digunakan; [aiError] diisi pesan status offline.
-  /// - Bila [paksaSimulasi] true, belum setuju, atau kunci API kosong ->
-  ///   memakai [RencanaSimulasi] (tanpa jaringan, hanya saat online).
-  /// - Bila provider AI (Gemini atau OpenAI-compatible) gagal dengan kesalahan
-  ///   server -> mengisi [aiError] dan [aiBisaSimulasi]. Kegagalan jaringan
-  ///   mengubah status menjadi offline dan tidak menawarkan simulasi.
+  /// Asisten AI hanya dapat digunakan bila perangkat online, pengguna sudah
+  /// memberi persetujuan, kunci API tersedia, dan panggilan ke provider
+  /// berhasil. Tidak ada mode simulasi di alur pengguna; kegagalan apa pun
+  /// ditampilkan sebagai [aiError] agar pengguna dapat mencoba lagi.
   Future<String?> buatRencanaBelajar({
     required List<TaskItem> tugasPilihan,
     required int menitTersedia,
-    bool paksaSimulasi = false,
   }) async {
     _aiLoading = true;
     _aiError = null;
-    _aiBisaSimulasi = false;
     _aiNotice = null;
     _aiPlan = null;
     notifyListeners();
@@ -538,7 +531,26 @@ class AppState extends ChangeNotifier {
       _aiError = _modeOfflineSimulasi
           ? 'Mode simulasi offline aktif. Asisten AI tidak dapat digunakan saat offline.'
           : 'Status offline: tidak ada koneksi internet. Asisten AI tidak dapat digunakan sampai koneksi kembali.';
-      _aiBisaSimulasi = false;
+      notifyListeners();
+      return _aiError;
+    }
+
+    if (!_aiConsent) {
+      _aiLoading = false;
+      _aiError =
+          'Persetujuan pengiriman data anonim belum aktif. Aktifkan sakelar persetujuan di tab Asisten AI terlebih dahulu.';
+      notifyListeners();
+      return _aiError;
+    }
+
+    if (aiKey.isEmpty) {
+      final nama = namaPenyediaAiAktif;
+      final caraIsi = _aiProvider.isGemini
+          ? 'geminiApiKey di lib/core/app_config.dart atau --dart-define=GEMINI_API_KEY=... saat build'
+          : 'openaiApiKey di lib/core/app_config.dart atau --dart-define=OPENAI_API_KEY=... '
+              '(dengan AI_PROVIDER=openai) saat build';
+      _aiLoading = false;
+      _aiError = 'Kunci API $nama belum dikonfigurasi. Isi $caraIsi.';
       notifyListeners();
       return _aiError;
     }
@@ -554,7 +566,6 @@ class AppState extends ChangeNotifier {
     } on GuardrailBlockedException catch (e) {
       _aiLoading = false;
       _aiError = e.message;
-      _aiBisaSimulasi = false;
       notifyListeners();
       return e.message;
     } catch (e) {
@@ -568,40 +579,6 @@ class AppState extends ChangeNotifier {
     _aiPayloadPretty = permintaan.payloadPretty;
     _aiRedactions = permintaan.redactions;
     _aiRedactionCategories = List.unmodifiable(permintaan.redactionCategories);
-
-    final alasanSimulasi = <String>[];
-    if (paksaSimulasi) {
-      alasanSimulasi.add('Mode simulasi dipilih atas permintaan Anda.');
-    }
-    if (!_aiConsent) {
-      alasanSimulasi.add(
-          'Anda belum memberi persetujuan pengiriman data anonim ke AI.');
-    }
-    if (aiKey.isEmpty) {
-      final nama = namaPenyediaAiAktif;
-      final caraIsi = _aiProvider.isGemini
-          ? 'geminiApiKey di lib/core/app_config.dart atau --dart-define=GEMINI_API_KEY=... saat build'
-          : 'openaiApiKey di lib/core/app_config.dart atau --dart-define=OPENAI_API_KEY=... '
-              '(dengan AI_PROVIDER=openai) saat build';
-      alasanSimulasi.add(
-          'Kunci API $nama belum dikonfigurasi. Isi $caraIsi.');
-    }
-
-    if (alasanSimulasi.isNotEmpty) {
-      final plan = RencanaSimulasi.buat(
-        tugas: permintaan.tasks,
-        availableMinutes: permintaan.availableMinutes,
-        now: _now(),
-      );
-      await _simpanHasilAi(
-        permintaan,
-        plan,
-        notice: 'Mode simulasi lokal dipakai karena: ${alasanSimulasi.join(' ')}',
-      );
-      _aiLoading = false;
-      notifyListeners();
-      return null;
-    }
 
     try {
       final plan = await aiService.mintaRencana(
@@ -622,22 +599,16 @@ class AppState extends ChangeNotifier {
       if (e.isNetwork) {
         _offlineTerdeteksi = true;
         _statusKoneksi = StatusKoneksi.offline;
-        _aiBisaSimulasi = false;
-      } else {
-        _aiBisaSimulasi = true;
       }
       _aiError = e.message;
       return e.message;
     } on FormatException catch (e) {
       _aiError =
-          'Jawaban AI tidak sesuai format yang diminta (${e.message}). '
-          'Anda dapat mencoba lagi atau memakai rencana simulasi.';
-      _aiBisaSimulasi = true;
+          'Jawaban AI tidak sesuai format yang diminta (${e.message}). Coba lagi.';
       return _aiError;
     } catch (e) {
       _aiError =
-          'Terjadi kesalahan tak terduga saat memproses jawaban AI. Coba lagi atau gunakan rencana simulasi.';
-      _aiBisaSimulasi = true;
+          'Terjadi kesalahan tak terduga saat memproses jawaban AI. Coba lagi.';
       return _aiError;
     } finally {
       _aiLoading = false;
@@ -653,7 +624,6 @@ class AppState extends ChangeNotifier {
     _aiPlan = plan;
     _aiNotice = notice;
     _aiError = null;
-    _aiBisaSimulasi = false;
     try {
       final entry = AiHistoryEntry(
         id: _idBaru('ai'),
@@ -676,7 +646,6 @@ class AppState extends ChangeNotifier {
     _aiPlan = null;
     _aiError = null;
     _aiNotice = null;
-    _aiBisaSimulasi = false;
     notifyListeners();
   }
 

@@ -16,8 +16,10 @@ baris status kunci API dihapus. Tangkapan layar 03g, 04a, dan 04c diambil ulang
 pada 18 Desember 2026 setelah sinkron otomatis dan status cloud Supabase
 ditambahkan; 04a dan 04c diambil ulang setelah card Data & Privasi dan Tentang &
 Sumber Data dihapus serta card Tentang menjadi Tentang Aplikasi (04d dihapus).
-Tab sekarang Jadwal, Tugas, Asisten AI,
-Pengaturan. Total ada 16 berkas yang mencakup keempat tab, formulir, lembar
+Pada 19 Desember 2026 mode simulasi di layar Asisten AI dihapus: 03a, 03b, dan
+03g diambil ulang; 03e dan 03f dihapus karena hasil rencana nyata menunggu kunci
+API kelompok. Tab sekarang Jadwal, Tugas, Asisten AI,
+Pengaturan. Total ada 14 berkas yang mencakup keempat tab, formulir, lembar
 bawah, status offline, serta bagian atas sampai bawah halaman yang perlu
 digulir.
 
@@ -32,12 +34,10 @@ digulir.
 | `screenshots-web/02a-tugas-atas.png` | Tugas: filter dan kartu tugas (hitung mundur, prioritas, estimasi) | Build web |
 | `screenshots-web/02b-tugas-bawah.png` | Tugas bagian bawah setelah digulir | Build web |
 | `screenshots-web/02c-form-tugas.png` | Form Tambah Tugas | Build web |
-| `screenshots-web/03a-asisten-ai-atas.png` | Asisten AI bagian atas: kartu pengantar, sakelar persetujuan, Langkah 1 pilih tugas, Langkah 2 waktu belajar | Build web |
-| `screenshots-web/03b-asisten-ai-pilih-tugas.png` | Asisten AI: lima tugas terpilih, slider waktu 2 jam, tombol Buat Rencana, riwayat kosong | Build web |
-| `screenshots-web/03e-asisten-ai-hasil-atas.png` | Asisten AI hasil mode simulasi bagian atas: keterangan alasan mode simulasi lokal (persetujuan dan kunci API belum dikonfigurasi), label sumber, ringkasan, alokasi waktu | Build web |
-| `screenshots-web/03f-asisten-ai-hasil-bawah.png` | Asisten AI hasil bagian bawah: tips, peringatan, tombol, riwayat rencana | Build web |
-| `screenshots-web/03g-asisten-ai-status-offline.png` | Asisten AI saat offline: pita status offline yang menyebut sinkronisasi cloud tertunda, kotak keterangan status offline, daftar tugas | Build web |
-| `screenshots-web/04a-pengaturan-status-koneksi-ai.png` | Pengaturan bagian atas: mode simulasi offline, kartu Status Koneksi & Konfigurasi AI (koneksi internet tersedia, kunci API belum dikonfigurasi, catatan bahwa pemeriksaan hanya jaringan, tombol Periksa Koneksi Jaringan), kartu Sinkronisasi Cloud, awal Tentang Aplikasi | Build web |
+| `screenshots-web/03a-asisten-ai-atas.png` | Asisten AI bagian atas: kartu pengantar, sakelar persetujuan (tanpa persetujuan Asisten AI tidak dapat digunakan), Langkah 1 pilih tugas, Langkah 2 waktu belajar | Build web |
+| `screenshots-web/03b-asisten-ai-pilih-tugas.png` | Asisten AI: lima tugas terpilih, slider waktu 2 jam, tombol Buat Rencana dengan Gemini nonaktif dan keterangan persetujuan belum aktif, tanpa tombol simulasi, riwayat kosong | Build web |
+| `screenshots-web/03g-asisten-ai-status-offline.png` | Asisten AI saat offline: pita status offline yang menyebut sinkronisasi cloud tertunda, kotak keterangan status offline, kartu persetujuan, daftar tugas | Build web |
+| `screenshots-web/04a-pengaturan-status-koneksi-ai.png` | Pengaturan: mode simulasi offline, kartu Status Koneksi & Konfigurasi AI (koneksi internet tersedia, kunci API belum dikonfigurasi sehingga Asisten AI belum dapat digunakan, tombol Periksa Koneksi Jaringan), kartu Sinkronisasi Cloud siap, card Tentang Aplikasi | Build web |
 | `screenshots-web/04c-pengaturan-sinkronisasi-cloud.png` | Pengaturan bagian Sinkronisasi Cloud (Supabase) dan Tentang Aplikasi: status cloud siap dipakai dengan keterangan unggah otomatis setelah setiap perubahan, Project URL dari `app_config.dart`, ID perangkat anonim, tombol Sinkronkan Sekarang, serta informasi aplikasi tanpa card Data & Privasi | Build web |
 | `../04-ai/hasil-evaluasi-mode-simulasi.md` dan `.json` | Hasil alat evaluasi AI untuk baseline simulasi lokal (14 kasus) | `dart run tool/ai_eval.dart --simulasi` |
 
@@ -64,7 +64,7 @@ digulir.
 - [ ] Tangkapan layar Pengaturan yang menampilkan status koneksi ke penyedia AI (konfigurasi statis dari `lib/core/app_config.dart`) serta tangkapan layar status offline di Asisten AI
 - [ ] Tangkapan layar pesan guardrail, misalnya judul tugas berisi kata "password" lalu diblokir
 - [ ] Penilaian manual 1 sampai 5 pada tabel di `hasil-evaluasi-gemini.md` sudah diisi
-- [ ] Opsional: tangkapan layar pesan error saat kunci salah, lalu tombol "Pakai Rencana Simulasi"
+- [ ] Opsional: tangkapan layar pesan error saat kunci salah beserta tombol "Coba Lagi"
 
 ### D. Sinkronisasi Supabase (opsional, bila dijalankan)
 

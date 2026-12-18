@@ -28,7 +28,7 @@ class SettingsScreen extends StatelessWidget {
       context,
       state.aiTerkonfigurasi
           ? 'Koneksi jaringan tersedia. Kunci API $penyedia sudah dikonfigurasi, tetapi validitasnya belum diuji ke layanan AI.'
-          : 'Koneksi jaringan tersedia, tetapi kunci API $penyedia belum dikonfigurasi di lib/core/app_config.dart.',
+          : 'Koneksi jaringan tersedia, tetapi kunci API $penyedia belum dikonfigurasi.',
     );
   }
 
@@ -45,7 +45,7 @@ class SettingsScreen extends StatelessWidget {
       case StatusKoneksi.online:
         if (!state.aiTerkonfigurasi) {
           return 'Koneksi internet tersedia, tetapi kunci API $penyedia belum dikonfigurasi di '
-              'lib/core/app_config.dart, sehingga Asisten AI memakai mode simulasi lokal.';
+              'lib/core/app_config.dart, sehingga Asisten AI belum dapat digunakan.';
         }
         return 'Koneksi internet tersedia. Kunci API $penyedia sudah dikonfigurasi di '
             'lib/core/app_config.dart (model ${state.aiModel}). Pemeriksaan ini tidak menguji '
@@ -81,8 +81,8 @@ class SettingsScreen extends StatelessWidget {
             'saat ada perubahan baru atau Anda menekan Sinkronkan Sekarang.\n'
             'Project URL: $url';
       case StatusSinkronCloud.siap:
-        return 'Supabase siap dipakai. Setiap perubahan mata kuliah, kehadiran, dan tugas '
-            'disimpan lokal lalu diunggah otomatis ke Supabase saat internet tersedia.\n'
+        return 'Supabase siap dipakai. Perubahan data akan disimpan lokal '
+            'lalu diunggah otomatis ke cloud saat internet tersedia.\n'
             'Project URL: $url';
     }
   }
@@ -174,18 +174,20 @@ class SettingsScreen extends StatelessWidget {
                           : scheme.onSurfaceVariant,
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-                child: Text(
-                  'Tombol Periksa Koneksi Jaringan hanya memeriksa status jaringan '
-                  '(navigator.onLine di browser atau soket TCP ke host penyedia di Android), '
-                  'bukan memanggil API atau memvalidasi kunci. Konfigurasi provider, kunci API, '
-                  'Base URL, dan model AI dibaca dari lib/core/app_config.dart saat build. '
-                  'Ubah nilai di berkas itu atau lewat --dart-define lalu build ulang aplikasi.',
-                  style: TextStyle(
-                      fontSize: 11.5, color: scheme.onSurfaceVariant, height: 1.4),
-                ),
-              ),
+              // Padding(
+              //   padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+              //   child: Text(
+              //     'Status koneksi diperiksa otomatis saat aplikasi dibuka, berkala setiap 30 detik, '
+              //     'saat membuka tab ini, dan sebelum memanggil layanan AI atau mengunggah data. '
+              //     'Tombol Periksa Koneksi Jaringan hanya untuk memeriksa ulang saat itu juga; '
+              //     'tombol ini menilai jaringan (navigator.onLine di browser atau soket TCP ke host '
+              //     'penyedia di Android), bukan memanggil API atau memvalidasi kunci. Konfigurasi '
+              //     'provider, kunci API, Base URL, dan model AI dibaca dari lib/core/app_config.dart '
+              //     'saat build. Ubah nilai di berkas itu atau lewat --dart-define lalu build ulang aplikasi.',
+              //     style: TextStyle(
+              //         fontSize: 11.5, color: scheme.onSurfaceVariant, height: 1.4),
+              //   ),
+              // ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
                 child: Wrap(

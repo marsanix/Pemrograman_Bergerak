@@ -5,7 +5,8 @@
 /// 2. [AiSanitizer]      - deteksi & penyamaran data pribadi + blokir prompt injection.
 /// 3. [siapkanPermintaanAi] - menyusun payload minimal (hanya data tugas anonim).
 /// 4. [AiOutputValidator] - memvalidasi & menormalkan output JSON dari AI.
-/// 5. [RencanaSimulasi]  - rencana cadangan berbasis aturan lokal (tanpa jaringan).
+/// 5. [RencanaSimulasi]  - aturan lokal untuk baseline alat evaluasi
+///    (`tool/ai_eval.dart --simulasi`) dan pengujian, bukan alur pengguna.
 library;
 
 import 'dart:convert';
@@ -311,7 +312,7 @@ String _potong(String s, int max) =>
 /// Memvalidasi & menormalkan output JSON dari model AI.
 ///
 /// Melempar [FormatException] bila output tidak dapat dipakai; pemanggil
-/// kemudian menawarkan rencana simulasi (fallback).
+/// menampilkan pesan error agar pengguna dapat mencoba lagi.
 class AiOutputValidator {
   static const String peringatanDefault =
       'Rencana ini dibuat oleh AI dan dapat keliru. Periksa kembali kesesuaiannya dengan jadwal dan kemampuan Anda.';
@@ -490,10 +491,11 @@ class AiOutputValidator {
   }
 }
 
-/// Perencana cadangan berbasis aturan lokal (deterministik, tanpa jaringan).
+/// Perencana berbasis aturan lokal (deterministik, tanpa jaringan).
 ///
-/// Dipakai saat: kunci API belum diatur, mode simulasi offline aktif,
-/// atau layanan AI gagal. Tidak ada data yang dikirim ke mana pun.
+/// Dipakai hanya oleh alat evaluasi baseline (`tool/ai_eval.dart --simulasi`)
+/// dan unit test, bukan sebagai mode di layar Asisten AI. Tidak ada data yang
+/// dikirim ke mana pun.
 class RencanaSimulasi {
   static StudyPlan buat({
     required List<AiTaskPayload> tugas,

@@ -17,7 +17,8 @@ import '../widgets/common_widgets.dart';
 /// 1. Pengguna memberi persetujuan (consent) sebelum data anonim dikirim.
 /// 2. Pengguna memilih tugas & waktu belajar yang tersedia.
 /// 3. Rencana ditampilkan lengkap dengan sumber, tips, dan peringatan.
-/// 4. Bila jaringan/API gagal, tersedia fallback "Rencana Simulasi".
+/// 4. Asisten AI hanya aktif bila online, sudah setuju, kunci API tersedia,
+///    dan panggilan ke provider AI berhasil. Tidak ada mode simulasi.
 class AiPlannerScreen extends StatefulWidget {
   const AiPlannerScreen({super.key});
 
@@ -29,7 +30,7 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
   final Set<String> _dipilih = {};
   double _menit = 120;
 
-  Future<void> _buat({bool paksaSimulasi = false}) async {
+  Future<void> _buat() async {
     final state = context.read<AppState>();
     final tugas = state.tugasBelumSelesai
         .where((t) => _dipilih.contains(t.id))
@@ -42,7 +43,6 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
     await state.buatRencanaBelajar(
       tugasPilihan: tugas,
       menitTersedia: _menit.round(),
-      paksaSimulasi: paksaSimulasi,
     );
   }
 
@@ -201,7 +201,7 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
               ),
               subtitle: const Text(
                 'Data yang dikirim hanya: judul tugas yang sudah disamarkan, kode mata kuliah, sisa hari, estimasi menit, dan prioritas. '
-                'Tanpa persetujuan ini, aplikasi memakai mode simulasi lokal.',
+                'Tanpa persetujuan ini, Asisten AI tidak dapat digunakan.',
                 style: TextStyle(fontSize: 12, height: 1.35),
               ),
               value: state.aiConsent,
@@ -314,7 +314,7 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
 
           // ---------- Tombol aksi ----------
           FilledButton.icon(
-            onPressed: (_dipilih.isEmpty || state.aiLoading || !state.aiOnline)
+            onPressed: (_dipilih.isEmpty || state.aiLoading || !pakaiAi)
                 ? null
                 : () => _buat(),
             icon: state.aiLoading
@@ -331,28 +331,20 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
                       ? (memeriksa
                           ? 'Memeriksa koneksi...'
                           : 'Buat Rencana (Offline)')
-                      : pakaiAi
-                          ? 'Buat Rencana dengan $labelTombolAi'
-                          : 'Buat Rencana (Mode Simulasi)',
+                      : 'Buat Rencana dengan $labelTombolAi',
             ),
           ),
-          if (pakaiAi) ...[
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: (_dipilih.isEmpty || state.aiLoading)
-                  ? null
-                  : () => _buat(paksaSimulasi: true),
-              icon: const Icon(Icons.offline_bolt_outlined),
-              label: const Text('Buat Rencana Tanpa Internet (Simulasi)'),
-            ),
-          ],
           const SizedBox(height: 4),
           Text(
-            offline
-                ? 'Asisten AI dinonaktifkan saat offline. Sambungkan perangkat ke internet lalu periksa koneksi kembali.'
-                : pakaiAi
-                    ? 'Dengan menekan tombol di atas, data tugas yang sudah disamarkan akan dikirim ke layanan $penyediaTampil (${state.aiModel}).'
-                    : 'Mode simulasi berjalan sepenuhnya di perangkat Anda tanpa koneksi internet.',
+            !state.aiOnline
+                ? (memeriksa
+                    ? 'Memeriksa koneksi internet ke layanan $penyediaTampil...'
+                    : 'Asisten AI dinonaktifkan saat offline. Sambungkan perangkat ke internet lalu periksa koneksi kembali.')
+                : !state.aiConsent
+                    ? 'Aktifkan persetujuan pengiriman data tugas anonim terlebih dahulu agar Asisten AI dapat digunakan.'
+                    : !state.aiTerkonfigurasi
+                        ? 'Kunci API $penyediaTampil belum dikonfigurasi. Isi di lib/core/app_config.dart atau lewat --dart-define, lalu build ulang aplikasi.'
+                        : 'Dengan menekan tombol di atas, data tugas yang sudah disamarkan akan dikirim ke layanan $penyediaTampil (${state.aiModel}).',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
           ),
@@ -379,8 +371,6 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
               padding: const EdgeInsets.only(bottom: 12),
               child: _KartuErrorAi(
                 pesan: state.aiError!,
-                bisaSimulasi: state.aiBisaSimulasi,
-                onSimulasi: () => _buat(paksaSimulasi: true),
                 onCobaLagi: () => _buat(),
               ),
             ),
@@ -561,14 +551,10 @@ class _PilihanTugas extends StatelessWidget {
 
 class _KartuErrorAi extends StatelessWidget {
   final String pesan;
-  final bool bisaSimulasi;
-  final VoidCallback onSimulasi;
   final VoidCallback onCobaLagi;
 
   const _KartuErrorAi({
     required this.pesan,
-    required this.bisaSimulasi,
-    required this.onSimulasi,
     required this.onCobaLagi,
   });
 
@@ -603,25 +589,15 @@ class _KartuErrorAi extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(pesan, style: const TextStyle(fontSize: 13, height: 1.4)),
-            if (bisaSimulasi) ...[
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton.tonalIcon(
-                    onPressed: onSimulasi,
-                    icon: const Icon(Icons.offline_bolt_outlined, size: 18),
-                    label: const Text('Pakai Rencana Simulasi'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: onCobaLagi,
-                    icon: const Icon(Icons.refresh, size: 18),
-                    label: const Text('Coba Lagi'),
-                  ),
-                ],
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                onPressed: onCobaLagi,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Coba Lagi'),
               ),
-            ],
+            ),
           ],
         ),
       ),

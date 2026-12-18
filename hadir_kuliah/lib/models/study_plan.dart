@@ -1,5 +1,6 @@
 /// Sumber rencana belajar: hasil layanan AI (Gemini atau penyedia
-/// OpenAI-compatible) atau simulasi aturan lokal.
+/// OpenAI-compatible). Nilai `simulation` dipertahankan untuk membaca riwayat
+/// lama dan baseline alat evaluasi; alur pengguna hanya memakai provider AI.
 enum PlanSource {
   gemini('gemini', 'Gemini AI'),
   openaiCompatible('openai', 'Model AI (OpenAI-compatible)'),

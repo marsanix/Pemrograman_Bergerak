@@ -21,8 +21,9 @@ Siber Asia. Dokumentasi lengkap ada di `../README.md`, `../CLAUDE.md`, dan
   status offline ditampilkan. Fitur ini memakai persetujuan dan guardrail
   berlapis (blokir kredensial, prompt injection, dan konten berbahaya; samarkan
   email, telepon, NIM, dan URL; payload minimal tujuh field; validator output;
-  peringatan), serta Mode Simulasi lokal sebagai cadangan saat online tanpa
-  persetujuan atau kunci.
+  peringatan). Asisten AI hanya dapat digunakan bila online, sudah memberi
+  persetujuan, kunci API tersedia, dan provider AI berhasil menjawab; tidak ada
+  mode simulasi di alur pengguna.
 - Pendukung (bukan fitur inti): sinkronisasi cloud Supabase opsional lewat REST
   (skema dan RLS ada di `../docs/lampiran/supabase-schema.sql`; Project URL dan
   Publishable Key disimpan statis di `lib/core/app_config.dart`) serta privasi
@@ -38,7 +39,7 @@ flutter pub get
 flutter run -d chrome          # web
 flutter run -d <android-id>    # Android
 flutter analyze                # 0 issue
-flutter test                   # 115 pengujian
+flutter test                   # 116 pengujian
 flutter build web --release
 flutter build apk --release    # butuh Android SDK dan lisensi
 ```
@@ -60,7 +61,7 @@ lib/
 tool/ai_eval.dart          # alat evaluasi 14 kasus AI (--simulasi atau --key=...)
 assets/ai_test_cases.json  # 14 kasus uji AI (data dummy)
 web/                       # sqflite_sw.js dan sqlite3.wasm untuk SQLite di browser
-test/                      # 115 pengujian (unit, integrasi, widget)
+test/                      # 116 pengujian (unit, integrasi, widget)
 ```
 
 ## Kunci API dan konfigurasi Supabase (opsional)
