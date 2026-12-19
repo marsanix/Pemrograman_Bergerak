@@ -5,6 +5,7 @@ import '../core/formatters.dart';
 import '../models/task_item.dart';
 import '../state/app_state.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/status_internet_bar.dart';
 import 'task_form_screen.dart';
 
 enum _FilterTugas { semua, aktif, terlambat, selesai }
@@ -61,6 +62,7 @@ class _TasksScreenState extends State<TasksScreen> {
       appBar: AppBar(title: const Text('Tugas')),
       body: Column(
         children: [
+          const StatusInternetBar(),
           SizedBox(
             height: 48,
             child: ListView(

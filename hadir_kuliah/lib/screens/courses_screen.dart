@@ -6,6 +6,7 @@ import '../core/formatters.dart';
 import '../models/course.dart';
 import '../state/app_state.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/status_internet_bar.dart';
 import 'course_detail_screen.dart';
 import 'course_form_screen.dart';
 
@@ -20,21 +21,29 @@ class CoursesScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Jadwal Kuliah')),
-      body: courses.isEmpty
-          ? EmptyState(
-              icon: Icons.calendar_month_outlined,
-              title: 'Belum ada mata kuliah',
-              message:
-                  'Tambahkan mata kuliah beserta jadwalnya untuk mulai mencatat kehadiran kuliah hybrid Anda.',
-              actionLabel: 'Tambah Mata Kuliah',
-              onAction: () => _bukaForm(context),
-            )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-              children: [
-                for (var hari = 1; hari <= 7; hari++) ..._bagianHari(context, state, hari),
-              ],
-            ),
+      body: Column(
+        children: [
+          const StatusInternetBar(),
+          Expanded(
+            child: courses.isEmpty
+                ? EmptyState(
+                    icon: Icons.calendar_month_outlined,
+                    title: 'Belum ada mata kuliah',
+                    message:
+                        'Tambahkan mata kuliah beserta jadwalnya untuk mulai mencatat kehadiran kuliah hybrid Anda.',
+                    actionLabel: 'Tambah Mata Kuliah',
+                    onAction: () => _bukaForm(context),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                    children: [
+                      for (var hari = 1; hari <= 7; hari++)
+                        ..._bagianHari(context, state, hari),
+                    ],
+                  ),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         // Tag unik: beberapa tab tetap hidup di IndexedStack, jadi tiap FAB
         // perlu heroTag berbeda agar transisi rute tidak bentrok.

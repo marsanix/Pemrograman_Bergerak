@@ -75,6 +75,11 @@ void main() {
 
     // Aplikasi dibuka di tab Jadwal, tanpa beranda dan cuaca.
     expect(find.text('Jadwal Kuliah'), findsOneWidget);
+    expect(find.text('Status internet: Online'), findsOneWidget);
+    expect(
+      find.textContaining('Internet tersambung: aplikasi berjalan dalam mode online'),
+      findsOneWidget,
+    );
     expect(find.text('Algoritma dan Pemrograman'), findsOneWidget);
     expect(find.text('Jaringan Komputer'), findsOneWidget);
     expect(find.text('Cuaca Kampus'), findsNothing);
@@ -110,6 +115,7 @@ void main() {
 
     await tester.tap(_navTab('Tugas'));
     await tester.pumpAndSettle();
+    expect(find.text('Status internet: Online'), findsOneWidget);
     expect(find.text('Belum selesai'), findsOneWidget);
     expect(find.text('Laporan UTS: rancangan aplikasi presensi hybrid'),
         findsOneWidget);
@@ -311,11 +317,18 @@ void main() {
       findsOneWidget,
     );
 
-    // Pita tetap tampil saat berpindah tab.
+    // Pita tetap tampil saat berpindah tab; indikator internet ikut offline.
     await tester.tap(_navTab('Jadwal'));
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('Mode simulasi offline aktif'),
+      find.textContaining(
+          'Mode simulasi offline aktif. Fitur jaringan dimatikan dan sinkronisasi cloud tertunda'),
+      findsOneWidget,
+    );
+    expect(find.text('Status internet: Offline (mode simulasi offline)'),
+        findsOneWidget);
+    expect(
+      find.textContaining('Mode simulasi offline aktif; fitur jaringan dan sinkronisasi cloud dinonaktifkan'),
       findsOneWidget,
     );
   });
@@ -462,11 +475,21 @@ void main() {
     await tester.pumpWidget(_aplikasi(state));
     await tester.pumpAndSettle();
 
-    // Pita status offline tampil di tab awal.
+    // Pita status offline tampil di tab awal, begitu juga indikator internet.
     expect(
       find.textContaining('Status offline: tidak ada koneksi internet'),
       findsWidgets,
     );
+    expect(find.text('Status internet: Offline'), findsOneWidget);
+    expect(
+      find.textContaining('Internet terputus: aplikasi menjalani mode offline'),
+      findsOneWidget,
+    );
+    await tester.tap(_navTab('Tugas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Status internet: Offline'), findsOneWidget);
+    await tester.tap(_navTab('Jadwal'));
+    await tester.pumpAndSettle();
 
     // Pengaturan menampilkan status offline dan tombol periksa koneksi.
     await tester.tap(_navTab('Pengaturan'));

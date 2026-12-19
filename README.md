@@ -13,7 +13,8 @@ OpenAI-compatible (DeepSeek resmi, OpenAI, OpenRouter, model lokal), dilengkapi
 guardrail. Konfigurasi provider, kunci API, Base URL,
 dan model AI disimpan statis di `hadir_kuliah/lib/core/app_config.dart` (bisa
 ditimpa lewat `--dart-define`), sehingga layar Pengaturan hanya menampilkan
-status koneksi ke penyedia AI. Asisten AI hanya dapat digunakan bila online, sudah
+status koneksi ke penyedia AI. Halaman Jadwal dan Tugas menampilkan indikator
+Status internet: Online/Offline di bagian atas beserta keterangan mode online/offline; di web berubah seketika mengikuti event online/offline/focus browser dan uji permintaan jaringan nyata, ditambah pemeriksaan berkala. Asisten AI hanya dapat digunakan bila online, sudah
 memberi persetujuan, dan kunci API tersedia; bila belum, tombol rencana nonaktif
 dengan keterangan yang jelas. Saat perangkat offline, Asisten AI tidak dapat
 digunakan dan aplikasi menampilkan keterangan status offline. Sinkronisasi
@@ -71,7 +72,7 @@ Konfigurasi berikut opsional dan tidak wajib untuk menjalankan aplikasi.
 ```powershell
 cd hadir_kuliah
 flutter analyze                  # hasil bersih: No issues found
-flutter test                     # 116 pengujian: unit, integrasi AppState dengan SQLite, dan widget
+flutter test                     # 117 pengujian: unit, integrasi AppState dengan SQLite, dan widget
 ```
 
 Evaluasi fitur AI memakai 14 kasus dummy di `assets/ai_test_cases.json`.

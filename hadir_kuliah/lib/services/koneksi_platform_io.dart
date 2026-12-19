@@ -18,3 +18,7 @@ Future<bool> cekKoneksiPerangkat(Uri target, Duration batasWaktu) async {
     return false;
   }
 }
+
+/// Di Android/VM tidak ada event perubahan jaringan bawaan yang ringan tanpa
+/// plugin tambahan, jadi perubahan koneksi mengandalkan pemeriksaan berkala.
+void Function() pasangPemantauKoneksi(void Function() onPerubahan) => () {};

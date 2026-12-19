@@ -25,14 +25,14 @@ digulir.
 
 | Berkas | Isi | Sumber |
 |--------|-----|--------|
-| `screenshots-web/01a-jadwal.png` | Jadwal Kuliah (tab awal): daftar mata kuliah per hari, persentase dan status risiko | Build web, data contoh dummy |
+| `screenshots-web/01a-jadwal.png` | Jadwal Kuliah (tab awal): indikator Status internet: Online beserta keterangan mode online di bagian atas, daftar mata kuliah per hari, persentase dan status risiko | Build web, data contoh dummy |
 | `screenshots-web/01b-detail-mata-kuliah.png` | Detail Mata Kuliah: info MK, statistik kehadiran, awal riwayat | Build web |
 | `screenshots-web/01c-detail-mata-kuliah-bawah.png` | Detail Mata Kuliah bagian bawah: sisa riwayat dan tombol Catat Kehadiran | Build web |
 | `screenshots-web/01d-lembar-catat-kehadiran.png` | Lembar bawah Catat Kehadiran: tanggal, lima status, catatan, tombol Simpan | Build web |
 | `screenshots-web/01e-form-mata-kuliah.png` | Form Tambah Mata Kuliah sebelum disimpan | Build web |
 | `screenshots-web/01f-form-mata-kuliah-validasi.png` | Form Tambah Mata Kuliah dengan pesan validasi wajib isi | Build web |
-| `screenshots-web/02a-tugas-atas.png` | Tugas: filter dan kartu tugas (hitung mundur, prioritas, estimasi) | Build web |
-| `screenshots-web/02b-tugas-bawah.png` | Tugas bagian bawah setelah digulir | Build web |
+| `screenshots-web/02a-tugas-atas.png` | Tugas: indikator Status internet: Online beserta keterangan mode online di bagian atas, filter, dan kartu tugas (hitung mundur, prioritas, estimasi) | Build web |
+| `screenshots-web/02b-tugas-bawah.png` | Tugas bagian bawah setelah digulir; indikator status internet tetap di atas | Build web |
 | `screenshots-web/02c-form-tugas.png` | Form Tambah Tugas | Build web |
 | `screenshots-web/03a-asisten-ai-atas.png` | Asisten AI bagian atas: kartu pengantar, sakelar persetujuan (tanpa persetujuan Asisten AI tidak dapat digunakan), Langkah 1 pilih tugas, Langkah 2 waktu belajar | Build web |
 | `screenshots-web/03b-asisten-ai-pilih-tugas.png` | Asisten AI: lima tugas terpilih, slider waktu 2 jam, tombol Buat Rencana dengan Gemini nonaktif dan keterangan persetujuan belum aktif, tanpa tombol simulasi, riwayat kosong | Build web |

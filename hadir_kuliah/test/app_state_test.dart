@@ -366,6 +366,36 @@ void main() {
       await state.tutup();
     });
 
+    test('event perubahan koneksi dari pemantau langsung memicu periksa ulang',
+        () async {
+      var online = true;
+      void Function()? picuPerubahan;
+      var dilepas = false;
+      final state = await buatAppStateTes(
+        cekKoneksi: (_, _) async => online,
+        pasangPemantau: (onPerubahan) {
+          picuPerubahan = onPerubahan;
+          return () => dilepas = true;
+        },
+      );
+      expect(picuPerubahan, isNotNull);
+      await state.periksaKoneksiAi();
+      expect(state.statusKoneksi, StatusKoneksi.online);
+
+      online = false;
+      picuPerubahan!();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(state.statusKoneksi, StatusKoneksi.offline);
+
+      online = true;
+      picuPerubahan!();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(state.statusKoneksi, StatusKoneksi.online);
+
+      await state.tutup();
+      expect(dilepas, isTrue);
+    });
+
     test('koneksi kembali online setelah diperiksa ulang', () async {
       var online = false;
       final state = await buatAppStateTes(

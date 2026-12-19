@@ -94,9 +94,7 @@ class SupabaseService {
       );
     } catch (e) {
       throw AppException(
-        'Tidak dapat terhubung ke Supabase. Periksa koneksi internet dan Project URL '
-        '(bentuknya https://<id-proyek>.supabase.co, bukan tautan dashboard). '
-        'Bila di browser, coba juga aplikasi Android karena sebagian browser memblokir permintaan lintas domain.',
+        'Tidak dapat terhubung ke API Cloud. Periksa koneksi internet',
         isNetwork: true,
         detail: '$e',
       );

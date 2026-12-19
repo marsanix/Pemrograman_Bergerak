@@ -78,8 +78,7 @@ class SettingsScreen extends StatelessWidget {
       case StatusSinkronCloud.gagal:
         return 'Sinkronisasi cloud gagal. Status cloud: tidak siap dipakai sampai '
             'sinkronisasi berhasil. Data tetap tersimpan di perangkat dan akan dicoba lagi '
-            'saat ada perubahan baru atau Anda menekan Sinkronkan Sekarang.\n'
-            'Project URL: $url';
+            'saat ada perubahan baru atau Anda menekan Sinkronkan Sekarang.';
       case StatusSinkronCloud.siap:
         return 'Supabase siap dipakai. Perubahan data akan disimpan lokal '
             'lalu diunggah otomatis ke cloud saat internet tersedia.\n'

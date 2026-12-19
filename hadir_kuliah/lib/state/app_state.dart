@@ -151,16 +151,29 @@ class AppState extends ChangeNotifier {
       statusKoneksi == StatusKoneksi.memeriksa;
 
   Timer? _timerKoneksi;
+  void Function()? _lepasPemantauKoneksi;
   bool _ditutup = false;
 
-  /// Memulai pemeriksaan koneksi internet berkala agar status selalu segar.
+  /// Memulai pemantauan koneksi: event online/offline dari browser (web)
+  /// bereaksi seketika, ditambah pemeriksaan berkala sebagai cadangan.
   void _mulaiPemantauanKoneksi() {
+    _lepasPemantauKoneksi ??= koneksiService.pasangPemantau(() {
+      if (_ditutup) return;
+      unawaited(periksaKoneksiAi());
+    });
     final interval = intervalCekKoneksi;
     if (interval == null || _timerKoneksi != null) return;
     _timerKoneksi = Timer.periodic(interval, (_) {
       if (_ditutup) return;
       unawaited(periksaKoneksiAi());
     });
+  }
+
+  void _hentikanPemantauanKoneksi() {
+    _timerKoneksi?.cancel();
+    _timerKoneksi = null;
+    _lepasPemantauKoneksi?.call();
+    _lepasPemantauKoneksi = null;
   }
 
   /// Memeriksa ulang koneksi ke host penyedia AI dan memperbarui status.
@@ -887,16 +900,14 @@ class AppState extends ChangeNotifier {
 
   Future<void> tutup() async {
     _ditutup = true;
-    _timerKoneksi?.cancel();
-    _timerKoneksi = null;
+    _hentikanPemantauanKoneksi();
     await _db?.close();
   }
 
   @override
   void dispose() {
     _ditutup = true;
-    _timerKoneksi?.cancel();
-    _timerKoneksi = null;
+    _hentikanPemantauanKoneksi();
     super.dispose();
   }
 }

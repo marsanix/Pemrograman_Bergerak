@@ -125,6 +125,7 @@ Future<AppState> buatAppStateTes({
   String? openaiModel,
   bool online = true,
   CekKoneksi? cekKoneksi,
+  PasangPemantau? pasangPemantau,
   Duration? intervalCekKoneksi,
 }) async {
   final nilai = <String, Object>{...prefs};
@@ -158,6 +159,7 @@ Future<AppState> buatAppStateTes({
     ),
     koneksiService: KoneksiService(
       cekKoneksi: cekKoneksi ?? (_, _) async => online,
+      pasangPemantau: pasangPemantau,
     ),
     // Timer berkala dimatikan secara bawaan di tes agar tidak ada timer
     // tertunda; tes yang menguji pemantauan koneksi dapat mengisinya.

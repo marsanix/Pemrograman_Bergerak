@@ -39,7 +39,7 @@ flutter pub get
 flutter run -d chrome          # web
 flutter run -d <android-id>    # Android
 flutter analyze                # 0 issue
-flutter test                   # 116 pengujian
+flutter test                   # 117 pengujian
 flutter build web --release
 flutter build apk --release    # butuh Android SDK dan lisensi
 ```
@@ -61,7 +61,7 @@ lib/
 tool/ai_eval.dart          # alat evaluasi 14 kasus AI (--simulasi atau --key=...)
 assets/ai_test_cases.json  # 14 kasus uji AI (data dummy)
 web/                       # sqflite_sw.js dan sqlite3.wasm untuk SQLite di browser
-test/                      # 116 pengujian (unit, integrasi, widget)
+test/                      # 117 pengujian (unit, integrasi, widget)
 ```
 
 ## Kunci API dan konfigurasi Supabase (opsional)

@@ -23,14 +23,23 @@ enum StatusKoneksi {
 /// Tanda tangan fungsi pemeriksaan koneksi yang bisa diganti saat pengujian.
 typedef CekKoneksi = Future<bool> Function(Uri target, Duration batasWaktu);
 
+/// Memasang pendengar event perubahan koneksi; mengembalikan fungsi pelepas.
+typedef PasangPemantau = void Function() Function(
+    void Function() onPerubahan);
+
 /// Layanan pemeriksaan koneksi ke penyedia AI.
 class KoneksiService {
   final Duration batasWaktu;
   final CekKoneksi _cek;
+  final PasangPemantau _pasangPemantau;
 
-  KoneksiService({Duration? batasWaktu, CekKoneksi? cekKoneksi})
-      : batasWaktu = batasWaktu ?? const Duration(seconds: 4),
-        _cek = cekKoneksi ?? cekKoneksiPerangkat;
+  KoneksiService({
+    Duration? batasWaktu,
+    CekKoneksi? cekKoneksi,
+    PasangPemantau? pasangPemantau,
+  })  : batasWaktu = batasWaktu ?? const Duration(seconds: 4),
+        _cek = cekKoneksi ?? cekKoneksiPerangkat,
+        _pasangPemantau = pasangPemantau ?? pasangPemantauKoneksi;
 
   /// Alamat host penyedia AI yang akan diperiksa.
   ///
@@ -53,4 +62,9 @@ class KoneksiService {
       return false;
     }
   }
+
+  /// Memasang pemantau perubahan koneksi (event browser di web, no-op di
+  /// platform lain). Mengembalikan fungsi untuk melepas pemantau.
+  void Function() pasangPemantau(void Function() onPerubahan) =>
+      _pasangPemantau(onPerubahan);
 }
