@@ -21,7 +21,8 @@ Sesi 8 - UTS/
 ├── UTS_..._Kelompok.pdf
 ├── CLAUDE.md / README.md
 ├── docs/
-│   ├── laporan-uts.md             # LAPORAN UTAMA (semua jawaban Soal 1-6 + bukti)
+│   ├── laporan-uts-struktur-baru.md  # LAPORAN UTAMA (struktur baru 1-7: identitas, pendahuluan, jawaban seluruh soal, source code, bukti, pustaka, kesimpulan)
+│   ├── laporan-uts.md                # draf lama dengan struktur 0-12 (tetap disimpan sebagai arsip)
 │   ├── 04-ai/rancangan-prompt-dan-guardrail.md
 │   ├── 04-ai/hasil-evaluasi-mode-simulasi.md|.json   (baseline lokal, 14/14 LULUS)
 │   ├── 04-ai/hasil-evaluasi-gemini.md|.json          (dihasilkan dgn kunci Gemini - belum ada)
@@ -36,7 +37,7 @@ Sesi 8 - UTS/
     └── web/{sqflite_sw.js, sqlite3.wasm, index.html, manifest.json}
 ```
 
-## 3. Status saat ini (terakhir diverifikasi 17 Des 2026)
+## 3. Status saat ini (terakhir diverifikasi 20 Des 2026)
 
 **Selesai & terverifikasi**
 - Aplikasi lengkap 4 tab (Jadwal, Tugas, Asisten AI, Pengaturan) + form/detail/sheet. Fitur inti ada tiga: Jadwal dan Presensi Hybrid, Manajemen Tugas, Asisten Rencana Belajar (Generative AI). Sinkronisasi Supabase opsional dan privasi/kendali data (ekspor, hapus, mode simulasi offline) adalah fitur pendukung, bukan fitur inti.
@@ -46,7 +47,9 @@ Sesi 8 - UTS/
 - `flutter test` -> **117/117 lulus** (12 + 21 + 39 + 36 + 9).
 - `flutter build web --release` -> sukses; build web diuji di Chrome headless (4 tab tampil, catat kehadiran berjalan, tombol Buat Rencana tampil nonaktif saat persetujuan/kunci belum aktif). Tangkapan layar: `docs/bukti/screenshots-web/`.
 - `dart run tool/ai_eval.dart --simulasi` -> 14/14 LULUS (baseline lokal, **bukan** Gemini).
-- Dokumen: laporan utama, rancangan AI, instrumen & template usabilitas, skema Supabase, `bukti/README.md`.
+- Dokumen: laporan utama (`docs/laporan-uts-struktur-baru.md`, struktur 1-7 sesuai permintaan kelompok, ditulis 20 Des 2026), draf lama `docs/laporan-uts.md`, rancangan AI, instrumen & template usabilitas, skema Supabase, `bukti/README.md`.
+- Struktur laporan baru (20 Des 2026): `docs/laporan-uts-struktur-baru.md` berisi 1. Identitas kelompok dan kontribusi anggota; 2. Pendahuluan dan permasalahan; 3. Jawaban seluruh soal (3.1 informasi data dummy dan pernyataan penggunaan alat AI, 3.2 analisis masalah/pengguna/topik Soal 1, 3.3 desain UI/UX Soal 2, 3.4 implementasi Android Soal 3 termasuk cuplikan kode, tangkapan layar, dan saran bukti uji perangkat/emulator, 3.5 Integrasi Generative AI Soal 4 termasuk lampiran prompt/contoh input-output/evaluasi 14 kasus, 3.6 evaluasi pengguna dan UU PDP Soal 5, 3.7 demo dan presentasi Soal 6); 4. Source code (tautan GitHub https://github.com/marsanix/Pemrograman_Bergerak), berkas pendukung, konfigurasi utama; 5. Bukti pengujian dan tangkapan layar; 6. Daftar Pustaka; 7. Kesimpulan dan refleksi.
+- Teks UI penyedia AI (20 Des 2026): semua teks pra-panggilan AI memakai sebutan umum "penyedia AI" atau "AI" dan tidak menyebut Gemini secara statis. Sakelar persetujuan berbunyi "Saya setuju data tugas anonim dikirim ke penyedia AI", tombol "Buat Rencana dengan AI", status di Pengaturan "kunci API penyedia AI ...". Nama penyedia asli (Gemini/DeepSeek/OpenAI) hanya muncul di label hasil dan riwayat dari `providerName` yang benar-benar dipakai dan di pesan error kode HTTP. Jangan menulis nama DeepSeek atau Gemini secara statis di teks UI umum. Tangkapan layar 03a, 03b, 03g, 04a, 04c diambil ulang; total tes 117 lulus.
 - Gaya laporan (16 Des 2026): seluruh laporan dan dokumen ditulis ulang bebas em dash, en dash, serta emoji/ikon simbol (aturannya di bagian 11). Teks UI yang memuat em dash ikut dirapikan.
 - Penyederhanaan aplikasi (16 Des 2026): fitur Beranda (dashboard) dan cuaca (Open-Meteo / `weather_service.dart`) dihapus agar source code lebih sederhana. Tab kini 4: Jadwal (tab awal), Tugas, Asisten AI, Pengaturan. Total tes turun dari 111 menjadi 102; lib 37 berkas sekitar 8.150 baris. Build web sudah dibuat ulang dan 19 tangkapan layar `docs/bukti/screenshots-web/` (semua tab dan bagian yang digulir) diambil ulang dari build terbaru.
 - Perbaikan Supabase (16 Des 2026): `normalkanSupabaseUrl` dan `Validators.urlSupabase` di `lib/core/validators.dart` mengubah tautan dashboard (`https://supabase.com/dashboard/project/<id>`) menjadi Project URL API (`https://<id>.supabase.co`) dan menolak URL yang salah dengan pesan jelas. Dipakai di `SettingsRepository`, `SupabaseService.unggah`, dan layar Pengaturan.
@@ -63,11 +66,11 @@ Sesi 8 - UTS/
 - Sinkron otomatis dan status cloud (18 Des 2026): `AppState` memantau koneksi internet berkala tiap 30 detik (parameter `intervalCekKoneksi`; null menonaktifkan, dipakai di tes). Setiap mutasi lokal (simpan/hapus MK, catat/hapus kehadiran, simpan/ubah status/hapus tugas, muat ulang data contoh) memanggil `_jadwalkanSinkronOtomatis()` yang juga menandai `sync_pending` di SharedPreferences sehingga unggahan tertunda dilanjutkan setelah aplikasi dibuka ulang: data disimpan dulu ke SQLite lokal, lalu bila Supabase terkonfigurasi, bukan mode simulasi offline, dan status online, seluruh data diunggah di latar belakang lewat antrean tunggal. Bila offline, perubahan tertunda dan dikirim otomatis setelah koneksi kembali (pemeriksaan berkala atau `periksaKoneksiAi()`); kegagalan server menandai status gagal tanpa mengulang terus-menerus. ID baris dan `course_id` yang dikirim ke Supabase diberi awalan `device_id` lewat `idSinkron()` (`lib/core/sync_ids.dart`) agar data ber-ID tetap (`c1`-`c4`) antarperangkat tidak bentrok primary key. Model `StatusSinkronCloud` (`lib/models/status_sinkron.dart`: belumSiap, memeriksa, offline, menyinkronkan, siap, gagal) ditampilkan di kartu Sinkronisasi Cloud pada layar Pengaturan; teks pita offline juga menyebut sinkronisasi cloud tertunda. Total tes menjadi 115 (12 + 21 + 38 + 36 + 8); tangkapan layar web 03g, 04a, 04c diambil ulang, laporan/README/dokumen bukti disesuaikan.
 
 **Belum selesai - WAJIB dikerjakan manusia/kelompok (tidak bisa diklaim selesai oleh agen tanpa bukti nyata)**
-1. Jalankan evaluasi model AI nyata memakai kunci API sendiri, minimal salah satu: Gemini (`$env:GEMINI_API_KEY="…"; dart run tool/ai_eval.dart --provider=gemini --model=gemini-2.5-flash`), DeepSeek (`$env:OPENAI_API_KEY="…"; dart run tool/ai_eval.dart --provider=openai --base-url=https://api.deepseek.com --model=deepseek-chat`), atau OpenAI (`--provider=openai --base-url=https://api.openai.com/v1 --model=gpt-4o-mini`). Hasilnya `docs/04-ai/hasil-evaluasi-<gemini|deepseek|openai>.md/.json`. Isi tabel penilaian manual + ringkasan di `docs/laporan-uts.md` bagian 5.5.
-2. Build & uji di perangkat/emulator Android (`flutter build apk --release`), ambil tangkapan layar sesuai checklist `docs/bukti/README.md` bagian 2A, perbarui tabel bagian 9.2-9.4 laporan.
-3. Uji usabilitas ≥5 responden -> isi `docs/lampiran/laporan-uji-usabilitas.md`, CSV SUS, bukti di `docs/bukti/usabilitas/`, salin ringkasan ke laporan bagian 6.1.
+1. Jalankan evaluasi model AI nyata memakai kunci API sendiri, minimal salah satu: Gemini (`$env:GEMINI_API_KEY="…"; dart run tool/ai_eval.dart --provider=gemini --model=gemini-2.5-flash`), DeepSeek (`$env:OPENAI_API_KEY="…"; dart run tool/ai_eval.dart --provider=openai --base-url=https://api.deepseek.com --model=deepseek-chat`), atau OpenAI (`--provider=openai --base-url=https://api.openai.com/v1 --model=gpt-4o-mini`). Hasilnya `docs/04-ai/hasil-evaluasi-<gemini|deepseek|openai>.md/.json`. Isi tabel penilaian manual + ringkasan di `docs/laporan-uts-struktur-baru.md` bagian 3.5.5 dan lampiran bukti di 3.5.6.
+2. Build & uji di perangkat/emulator Android (`flutter build apk --release`), ambil tangkapan layar sesuai checklist `docs/bukti/README.md` bagian 2A, perbarui tabel bagian 3.4.5, 5.3, dan 5.4 laporan. Sertakan tangkapan layar aplikasi di perangkat/emulator dan log `flutter run`.
+3. Uji usabilitas ≥5 responden -> isi `docs/lampiran/laporan-uji-usabilitas.md`, CSV SUS, bukti di `docs/bukti/usabilitas/`, salin ringkasan ke laporan bagian 3.6.1.
 4. (Opsional) Sinkronisasi Supabase end-to-end dengan proyek sendiri; tangkapan layar.
-5. Isi placeholder di laporan: nama/NIM anggota, tautan video YouTube unlisted, tanggal & tanda tangan, ekspor PDF.
+5. Isi placeholder di laporan: nama/NIM anggota, tautan video YouTube unlisted, tanggal & tanda tangan, akses repositori GitHub untuk dosen, ekspor PDF.
 6. Simpan log `flutter analyze`, `flutter test`, `flutter build web/apk` ke `docs/bukti/pengujian/`.
 
 ## 4. Aturan yang TIDAK BOLEH dilanggar
@@ -78,7 +81,7 @@ Sesi 8 - UTS/
 4. **Offline-first:** SQLite lokal adalah sumber kebenaran; fitur jaringan tidak boleh menghalangi/menghapus data inti; setiap kegagalan jaringan harus punya pesan Indonesia + jalur cadangan.
 5. **Jangan menghapus/mengganti tes agar lulus.** Perbaiki kode atau (bila ekspektasi tes keliru) jelaskan alasannya.
 6. **Tanpa dependensi baru yang berat** (tanpa codegen/drift/riverpod/bloc) - jaga struktur sederhana agar mudah dipelajari (ini tugas kuliah). State: `ChangeNotifier` + `provider`. Jangan pakai paket yang tidak mendukung web.
-7. **Android:** satu-satunya izin adalah `INTERNET`. Jangan menambah izin lain tanpa alasan & pembaruan tabel izin di laporan bagian 6.2.
+7. **Android:** satu-satunya izin adalah `INTERNET`. Jangan menambah izin lain tanpa alasan & pembaruan tabel izin di laporan bagian 3.6.2.
 8. Sumber API wajib dicantumkan (Gemini, DeepSeek, OpenAI/OpenAI-compatible, Supabase) di UI & laporan.
 9. **Gaya penulisan laporan dan dokumen (rincian di bagian 11).** Dilarang memakai em dash (U+2014) atau en dash (U+2013), emoji, dan ikon simbol (centang, panah, kotak centang, bintang, dan sejenisnya) di tabel, daftar, wireframe, maupun judul. Pakai koma, titik, titik dua, tanda hubung biasa `-` untuk rentang angka ("30-300 menit"), kata status ("Sudah jadi", "Belum ada", "LULUS"), atau label teks seperti `[ikon kalender]`. Hindari gaya khas AI: bullet dan bold berlebihan, kalimat template berulang, judul berpola "Topik - Penjelasan". Tulis dengan bahasa Indonesia yang santai tetapi akademis dan jelaskan istilah teknis agar pembaca non-developer paham. Aturan ini juga berlaku untuk teks UI yang tampak di tangkapan layar.
 
@@ -137,15 +140,19 @@ flutter run -d chrome --dart-define=AI_PROVIDER=openai --dart-define=OPENAI_API_
 
 ## 8. Peta dokumen (jika mengubah perilaku, perbarui yang relevan)
 
+Laporan utama adalah `docs/laporan-uts-struktur-baru.md` (struktur 1-7). Perbarui laporan ini lebih dulu; samakan juga `docs/laporan-uts.md` bila perubahan menyentuh isi yang sama dan masih dipertahankan sebagai arsip.
+
 | Perubahan | Dokumen yang diperbarui |
 |-----------|--------------------------|
-| Fitur/layar/alur UI/navigasi | `docs/laporan-uts.md` bagian 3 (wireframe & navigasi), bagian 4 (fitur), bagian 8 (struktur) |
-| Skema DB / penyimpanan | laporan bagian 4.3 & 8.3; `supabase-schema.sql` bila tabel sinkron berubah |
-| Prompt/guardrail/AI | `docs/04-ai/rancangan-prompt-dan-guardrail.md`; laporan bagian 4.4-4.6 dan 5; jalankan ulang `tool/ai_eval.dart --simulasi` (dan perintah Gemini/DeepSeek/OpenAI bila ada kunci) |
-| Izin Android | laporan bagian 6.2 |
-| Privasi/data | laporan bagian 6.3 |
-| Dependensi/versi/perintah | laporan bagian 4.8, 8.4; `README.md`; bagian 3 & 5 di file ini |
-| Jumlah/isi tes | laporan bagian 4.8 (tabel rincian 117 tes) & bagian 3 file ini |
+| Fitur/layar/alur UI/navigasi | laporan utama bagian 3.3 (wireframe, navigasi, offline-first), 3.4.1 (fitur inti), 4.2-4.3 (struktur dan berkas) |
+| Skema DB / penyimpanan | laporan utama bagian 3.4.2 dan 4.3; `supabase-schema.sql` bila tabel sinkron berubah |
+| Prompt/guardrail/AI | `docs/04-ai/rancangan-prompt-dan-guardrail.md`; laporan utama bagian 3.5; jalankan ulang `tool/ai_eval.dart --simulasi` (dan perintah Gemini/DeepSeek/OpenAI bila ada kunci) |
+| Teks UI penyedia AI | laporan utama bagian 3.3, 3.4.5, 5.2; tangkapan layar terkait di `docs/bukti/screenshots-web/`; widget test |
+| Izin Android | laporan utama bagian 3.6.2 |
+| Privasi/data | laporan utama bagian 3.5.4 dan 3.6.3 |
+| Dependensi/versi/perintah | laporan utama bagian 3.4.1, 4.4, 4.5; `README.md`; bagian 3 & 5 di file ini |
+| Jumlah/isi tes | laporan utama bagian 5.1 (tabel rincian 117 tes) & bagian 3 file ini |
+| Bukti/tangkapan layar | laporan utama bagian 3.4.5 dan 5; `docs/bukti/README.md` |
 | Gaya penulisan dokumen | Tidak ada dokumen khusus; aturan di bagian 11 berlaku untuk seluruh `docs/**/*.md`, `README.md`, `hadir_kuliah/README.md`, `CLAUDE.md`, dan template laporan di `tool/ai_eval.dart` |
 
 ## 9. Definisi "selesai" (Definition of Done)
@@ -161,6 +168,7 @@ Sebuah perubahan dianggap selesai bila: `flutter analyze` bersih; `flutter test`
 - Build web: pastikan `web/sqflite_sw.js` & `web/sqlite3.wasm` ikut tersalin ke `build/web` (sudah terverifikasi).
 - Jangan pakai `withOpacity` (deprecated) -> `withValues(alpha: …)`; `Radio.groupValue` deprecated -> pakai `ChoiceChip`/`SegmentedButton`; `DropdownButtonFormField` memakai `initialValue:`.
 - Di lingkungan tanpa Android SDK lengkap, `flutter build apk` gagal - jangan mengklaim build Android berhasil; catat sebagai belum terverifikasi.
+- Teks UI umum jangan menyebut penyedia tertentu ("Gemini" atau "DeepSeek"). Gunakan "penyedia AI" atau "AI"; nama penyedia asli hanya dari `state.namaPenyediaAiAktif` pada label hasil/riwayat (dari `providerName` yang benar-benar dipakai), bukan ditulis statis di kalimat persetujuan, tombol, atau status. Petunjuk konfigurasi boleh menyebut nama field (`geminiApiKey`, `openaiApiKey`) dan `--dart-define` karena itu nama nyata di `app_config.dart`.
 - Konfigurasi AI dan Supabase sama-sama statis di `lib/core/app_config.dart`; layar Pengaturan hanya menampilkan status koneksi jaringan dan konfigurasi AI serta status Supabase. Tombol Periksa Koneksi Jaringan tidak memanggil API dan tidak memvalidasi kunci API. Kunci API AI bawaan harus kosong. Pemeriksaan koneksi di tes wajib memakai `KoneksiService(cekKoneksi: ...)` lewat `buatAppStateTes` agar tidak mencoba jaringan nyata; saat offline tombol Buat Rencana nonaktif dan `buatRencanaBelajar()` tidak memanggil layanan AI.
 - Tes `buatAppStateTes` secara bawaan memakai konfigurasi Supabase kosong dan `intervalCekKoneksi: null` (tanpa timer) agar tes CRUD tidak memicu unggahan/jaringan atau timer tertunda; isi `supabaseUrl`/`supabasePublishableKey`/`supabaseClient` atau `intervalCekKoneksi` hanya pada tes sinkron. Setelah mutasi, tes yang memeriksa hasil sinkron otomatis wajib `await state.tungguSinkronOtomatis()`.
 - Supabase mengembalikan HTTP 401 untuk key salah dan juga untuk pelanggaran RLS (`code 42501`). `SupabaseService` membedakan keduanya lewat isi body. ID baris cloud kini diberi awalan `device_id` (`idSinkron`) sehingga data contoh ber-ID tetap aman antarperangkat; baris lama tanpa awalan tetap dianggap milik perangkat lama dan tidak mengganggu unggahan baru.
@@ -178,7 +186,7 @@ Aturan ini berlaku untuk semua berkas di `docs/**/*.md`, `README.md`, `hadir_kul
 - Bahasa Indonesia yang santai tetapi tetap akademis. Boleh memakai "kami", "aplikasi ini", "sebenarnya", "jadi", tetapi tetap rapi dan tidak memakai bahasa gaul.
 - Tulis mengalir dalam paragraf. Bullet dan tabel dipakai hanya kalau memang cocok untuk perbandingan atau daftar langkah. Hindari bold di tengah kalimat dan pembuka template seperti "Penting untuk dicatat", "Secara keseluruhan", atau "Berikut adalah".
 - Jelaskan istilah teknis dengan bahasa sehari-hari saat pertama muncul. Contoh: SQLite seperti file tabel kecil di dalam ponsel; API seperti pintu resmi layanan untuk program lain; RLS adalah aturan baris mana yang boleh diakses di database; payload adalah isi data yang dikirim.
-- Judul bagian memakai titik dua, bukan tanda pisah. Contoh: "## 5. Jawaban Soal 4: Integrasi Generative AI (15 poin)".
+- Judul bagian memakai titik dua, bukan tanda pisah. Contoh: "### 3.5 Integrasi Generative AI (Soal 4, 15 poin)".
 - Angka, fakta, nama berkas, kode rujukan, dan penanda `[ISI ...]` tidak boleh berubah saat merapikan gaya.
 
 **Pengecualian yang boleh**
