@@ -340,7 +340,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Target kehadiran dipakai untuk menghitung sisa toleransi tidak hadir. '
+              'Target kehadiran digunakan untuk menghitung sisa toleransi tidak hadir. '
               'Contoh: 14 pertemuan dengan target 75% berarti maksimal 3 pertemuan tidak hadir.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,

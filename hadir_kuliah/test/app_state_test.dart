@@ -767,7 +767,7 @@ void main() {
         supabaseClient: client,
       );
       final err = await state.sinkronkanSekarang();
-      expect(err, contains('Tidak dapat terhubung ke Supabase'));
+      expect(err, contains('Tidak dapat terhubung ke API Cloud'));
       expect(state.offlineTerdeteksi, isTrue);
       expect(state.jumlahBelumSinkron, 26);
       await state.tutup();

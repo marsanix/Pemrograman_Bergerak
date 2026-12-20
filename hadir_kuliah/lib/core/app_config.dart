@@ -46,7 +46,8 @@ class AppConfig {
   /// Provider AI aktif: `gemini` atau `openai` (OpenAI-compatible).
   static const String aiProvider = String.fromEnvironment(
     'AI_PROVIDER',
-    defaultValue: 'gemini',
+    // defaultValue: 'gemini',
+    defaultValue: 'openai'
   );
 
   /// Kunci API Google Gemini. Kosong secara bawaan agar tidak ada kunci
@@ -60,17 +61,23 @@ class AppConfig {
   );
 
   /// Kunci API penyedia OpenAI-compatible (DeepSeek, OpenAI, OpenRouter, dll.).
-  static const String openaiApiKey = String.fromEnvironment('OPENAI_API_KEY');
+  static const String openaiApiKey = String.fromEnvironment(
+    'OPENAI_API_KEY', 
+    defaultValue: 'ppe-sk-yCw8oN23YSSOw426C9E3AYcVqbLbNcEtm86hMxDjDbc');
 
   /// Base URL penyedia OpenAI-compatible tanpa garis miring di ujung.
   static const String openaiBaseUrl = String.fromEnvironment(
     'OPENAI_BASE_URL',
-    defaultValue: 'https://api.deepseek.com',
+    // defaultValue: 'https://api.deepseek.com',
+    defaultValue: 'https://coding-portal.premiumportal.id/api/v1',
   );
 
   /// Nama model penyedia OpenAI-compatible. Bila kosong, dipilih otomatis
   /// sesuai Base URL (deepseek-chat untuk DeepSeek, gpt-4o-mini untuk OpenAI).
-  static const String openaiModel = String.fromEnvironment('OPENAI_MODEL');
+  static const String openaiModel = String.fromEnvironment(
+    'OPENAI_MODEL',
+    defaultValue: 'deepseek-v4.1-flash'
+    );
 
   /// Provider aktif dalam bentuk enum.
   static AiProvider get providerAi => AiProvider.fromCode(aiProvider.trim());

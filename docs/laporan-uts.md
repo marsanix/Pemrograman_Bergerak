@@ -255,7 +255,7 @@ Layar hanya berisi kartu pengantar, sakelar persetujuan, pemilihan tugas,
 pengatur waktu belajar, tombol Buat Rencana, dan riwayat rencana. Tidak ada
 pratinjau payload, teks prompt sistem, maupun baris status kunci API/Pengaturan
 di layar ini karena konfigurasi AI statis di `lib/core/app_config.dart`. Tombol
-utama berlabel "Buat Rencana dengan Gemini" atau "... dengan DeepSeek" bila
+utama berlabel "Buat Rencana dengan AI" bila
 persetujuan menyala, kunci API tersedia, dan status koneksi online. Saat
 offline, tombol berubah menjadi "Buat Rencana (Offline)" dan nonaktif, serta
 muncul kotak keterangan status offline.
@@ -926,8 +926,8 @@ diambil beberapa bagian dari atas ke bawah dengan menggulir. Total 14 berkas di
 | 7 | Tugas atas | `02a-tugas-atas.png` | Indikator "Status internet: Online" beserta keterangan mode online di atas, filter, dan kartu tugas |
 | 8 | Tugas bawah | `02b-tugas-bawah.png` | Indikator status internet tetap di atas, sisa daftar tugas setelah digulir, dan tombol tambah |
 | 9 | Form Tambah Tugas | `02c-form-tugas.png` | Judul, tenggat, estimasi, prioritas, status, catatan |
-| 10 | Asisten AI atas | `03a-asisten-ai-atas.png` | Pengantar, persetujuan mati dengan keterangan bahwa tanpa persetujuan Asisten AI tidak dapat digunakan, Langkah 1 pilih tugas, Langkah 2 waktu belajar |
-| 11 | Asisten AI langkah 1-2 | `03b-asisten-ai-pilih-tugas.png` | 5 tugas terpilih, slider 2 jam, tombol Buat Rencana dengan Gemini nonaktif dengan keterangan persetujuan belum aktif, tanpa tombol simulasi, riwayat kosong |
+| 10 | Asisten AI atas | `03a-asisten-ai-atas.png` | Pengantar, sakelar konfirmasi "Saya setuju data tugas anonim dikirim ke penyedia AI" dalam keadaan mati dengan keterangan bahwa tanpa persetujuan Asisten AI tidak dapat digunakan, Langkah 1 pilih tugas, Langkah 2 waktu belajar |
+| 11 | Asisten AI langkah 1-2 | `03b-asisten-ai-pilih-tugas.png` | 5 tugas terpilih, slider 2 jam, tombol Buat Rencana dengan AI nonaktif dengan keterangan persetujuan belum aktif, tanpa tombol simulasi, riwayat kosong |
 | 12 | Asisten AI status offline | `03g-asisten-ai-status-offline.png` | Pita status offline yang menyebut sinkronisasi cloud tertunda, kotak keterangan status offline, kartu persetujuan dengan keterangan bahwa Asisten AI tidak dapat digunakan tanpa persetujuan, daftar tugas |
 | 13 | Pengaturan status koneksi dan konfigurasi AI | `04a-pengaturan-status-koneksi-ai.png` | Mode simulasi offline, kartu Status Koneksi & Konfigurasi AI (koneksi internet tersedia, kunci API belum dikonfigurasi sehingga Asisten AI belum dapat digunakan, tombol Periksa Koneksi Jaringan), kartu Sinkronisasi Cloud siap, card Tentang Aplikasi |
 | 14 | Pengaturan Sinkronisasi Cloud dan Tentang Aplikasi | `04c-pengaturan-sinkronisasi-cloud.png` | Status cloud siap dipakai dengan keterangan unggah otomatis setelah setiap perubahan, ID perangkat anonim, tombol Sinkronkan Sekarang, dan card Tentang Aplikasi (informasi aplikasi saja, tanpa card Data & Privasi) |

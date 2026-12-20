@@ -220,12 +220,12 @@ class AiService {
           'Periksa nama model "$model" atau format permintaan.';
     }
     if (status == 401 || status == 403) {
-      return 'API key Gemini tidak valid atau tidak memiliki akses (kode $status). '
-          'Periksa kembali di menu Pengaturan.';
+      return 'Kunci API tidak valid atau tidak memiliki akses (kode $status). '
+          'Periksa kembali konfigurasi kunci API di lib/core/app_config.dart.';
     }
     if (status == 404) {
       return 'Model AI "$model" tidak ditemukan (kode 404). '
-          'Ubah nama model di Pengaturan (contoh: gemini-2.5-flash).';
+          'Periksa nama model di konfigurasi aplikasi (contoh: gemini-2.5-flash).';
     }
     if (status == 429) {
       return 'Batas penggunaan layanan AI tercapai (kode 429). '
@@ -386,7 +386,7 @@ class AiService {
     }
     if (status == 401) {
       return 'Kunci API tidak valid atau tidak memiliki akses (kode 401). '
-          'Periksa kembali kunci API di menu Pengaturan.';
+          'Periksa kembali konfigurasi kunci API di lib/core/app_config.dart.';
     }
     if (status == 402) {
       return 'Saldo atau kuota akun API habis (kode 402). '
@@ -398,7 +398,7 @@ class AiService {
     }
     if (status == 404) {
       return 'Endpoint atau model "$model" tidak ditemukan (kode 404). '
-          'Periksa Base URL dan nama model di Pengaturan.';
+          'Periksa Base URL dan nama model di konfigurasi aplikasi.';
     }
     if (status == 429) {
       return 'Batas penggunaan layanan AI tercapai (kode 429). '

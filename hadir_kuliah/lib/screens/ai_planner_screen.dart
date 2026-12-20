@@ -120,13 +120,6 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
     final pakaiAi = state.aiConsent &&
         state.aiTerkonfigurasi &&
         state.aiOnline;
-    // Nama penyedia untuk teks: "Gemini", "DeepSeek", "OpenAI", atau
-    // "layanan AI" bila Base URL kustom tidak dikenali.
-    final penyedia = state.namaPenyediaAiAktif;
-    final penyediaTampil = penyedia == 'AI' ? state.aiProvider.label : penyedia;
-    final tujuanAi = penyedia == 'AI' ? 'layanan AI' : penyedia;
-    final labelTombolAi = penyedia == 'AI' ? 'AI' : penyedia;
-
     return Scaffold(
       appBar: AppBar(title: const Text('Asisten AI')),
       body: ListView(
@@ -195,7 +188,7 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
               secondary:
                   Icon(Icons.privacy_tip_outlined, color: scheme.primary),
               title: Text(
-                'Izinkan pengiriman data tugas anonim ke $tujuanAi',
+                'Saya setuju data tugas anonim dikirim ke penyedia AI',
                 style: const TextStyle(
                     fontSize: 14, fontWeight: FontWeight.w600),
               ),
@@ -230,7 +223,7 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
                       ),
                       TextButton(
                         onPressed: () => setState(_dipilih.clear),
-                        child: const Text('Kosongkan',
+                        child: const Text('Batal',
                             style: TextStyle(fontSize: 12.5)),
                       ),
                     ],
@@ -331,20 +324,20 @@ class _AiPlannerScreenState extends State<AiPlannerScreen> {
                       ? (memeriksa
                           ? 'Memeriksa koneksi...'
                           : 'Buat Rencana (Offline)')
-                      : 'Buat Rencana dengan $labelTombolAi',
+                      : 'Buat Rencana dengan AI',
             ),
           ),
           const SizedBox(height: 4),
           Text(
             !state.aiOnline
                 ? (memeriksa
-                    ? 'Memeriksa koneksi internet ke layanan $penyediaTampil...'
+                    ? 'Memeriksa koneksi internet ke penyedia AI...'
                     : 'Asisten AI dinonaktifkan saat offline. Sambungkan perangkat ke internet lalu periksa koneksi kembali.')
                 : !state.aiConsent
                     ? 'Aktifkan persetujuan pengiriman data tugas anonim terlebih dahulu agar Asisten AI dapat digunakan.'
                     : !state.aiTerkonfigurasi
-                        ? 'Kunci API $penyediaTampil belum dikonfigurasi. Isi di lib/core/app_config.dart atau lewat --dart-define, lalu build ulang aplikasi.'
-                        : 'Dengan menekan tombol di atas, data tugas yang sudah disamarkan akan dikirim ke layanan $penyediaTampil (${state.aiModel}).',
+                        ? 'Kunci API penyedia AI belum dikonfigurasi. Isi di lib/core/app_config.dart atau lewat --dart-define, lalu build ulang aplikasi.'
+                        : 'Dengan menekan tombol di atas, data tugas yang sudah disamarkan akan dikirim ke penyedia AI (model ${state.aiModel}).',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
           ),

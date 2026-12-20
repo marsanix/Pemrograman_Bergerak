@@ -166,7 +166,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Pilih tugas (5 dipilih)'), findsOneWidget);
 
-    final tombol = find.text('Buat Rencana dengan Gemini');
+    final tombol = find.text('Buat Rencana dengan AI');
     await tester.scrollUntilVisible(tombol, 300, scrollable: _scrollAi());
     await tester.pumpAndSettle();
     expect(find.text('Buat Rencana Tanpa Internet (Simulasi)'), findsNothing);
@@ -225,7 +225,7 @@ void main() {
     await tester.tap(find.text('Pilih semua'));
     await tester.pumpAndSettle();
 
-    final tombol = find.widgetWithText(FilledButton, 'Buat Rencana dengan Gemini');
+    final tombol = find.widgetWithText(FilledButton, 'Buat Rencana dengan AI');
     await tester.scrollUntilVisible(tombol, 300, scrollable: _scrollAi());
     await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(tombol).onPressed, isNull);
@@ -243,11 +243,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<FilledButton>(tombol).onPressed, isNull);
     await tester.scrollUntilVisible(
-      find.textContaining('Kunci API Gemini belum dikonfigurasi'),
+      find.textContaining('Kunci API penyedia AI belum dikonfigurasi'),
       150,
       scrollable: _scrollAi(),
     );
-    expect(find.textContaining('Kunci API Gemini belum dikonfigurasi'),
+    expect(find.textContaining('Kunci API penyedia AI belum dikonfigurasi'),
         findsOneWidget);
   });
 
@@ -368,7 +368,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.textContaining(
-          'Koneksi jaringan tersedia, tetapi kunci API Gemini belum dikonfigurasi'),
+          'Koneksi jaringan tersedia, tetapi kunci API penyedia AI belum dikonfigurasi'),
       findsOneWidget,
     );
 

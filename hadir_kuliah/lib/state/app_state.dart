@@ -557,13 +557,12 @@ class AppState extends ChangeNotifier {
     }
 
     if (aiKey.isEmpty) {
-      final nama = namaPenyediaAiAktif;
       final caraIsi = _aiProvider.isGemini
           ? 'geminiApiKey di lib/core/app_config.dart atau --dart-define=GEMINI_API_KEY=... saat build'
           : 'openaiApiKey di lib/core/app_config.dart atau --dart-define=OPENAI_API_KEY=... '
               '(dengan AI_PROVIDER=openai) saat build';
       _aiLoading = false;
-      _aiError = 'Kunci API $nama belum dikonfigurasi. Isi $caraIsi.';
+      _aiError = 'Kunci API penyedia AI belum dikonfigurasi. Isi $caraIsi.';
       notifyListeners();
       return _aiError;
     }

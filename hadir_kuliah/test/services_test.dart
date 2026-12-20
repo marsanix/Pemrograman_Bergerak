@@ -78,7 +78,7 @@ void main() {
           model: 'gemini-2.5-flash',
         ),
         throwsA(isA<AppException>().having(
-            (e) => e.message, 'message', contains('API key Gemini tidak valid'))),
+            (e) => e.message, 'message', contains('Kunci API tidak valid'))),
       );
     });
 

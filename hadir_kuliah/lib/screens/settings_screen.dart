@@ -15,7 +15,6 @@ class SettingsScreen extends StatelessWidget {
     final state = context.read<AppState>();
     final ok = await state.periksaKoneksiAi();
     if (!context.mounted) return;
-    final penyedia = state.namaPenyediaAiAktif;
     if (!ok) {
       tampilkanPesan(
         context,
@@ -27,16 +26,15 @@ class SettingsScreen extends StatelessWidget {
     tampilkanPesan(
       context,
       state.aiTerkonfigurasi
-          ? 'Koneksi jaringan tersedia. Kunci API $penyedia sudah dikonfigurasi, tetapi validitasnya belum diuji ke layanan AI.'
-          : 'Koneksi jaringan tersedia, tetapi kunci API $penyedia belum dikonfigurasi.',
+          ? 'Koneksi jaringan tersedia. Kunci API penyedia AI sudah dikonfigurasi, tetapi validitasnya belum diuji ke layanan AI.'
+          : 'Koneksi jaringan tersedia, tetapi kunci API penyedia AI belum dikonfigurasi.',
     );
   }
 
   String _teksStatusKoneksi(AppState state) {
-    final penyedia = state.namaPenyediaAiAktif;
     switch (state.statusKoneksi) {
       case StatusKoneksi.memeriksa:
-        return 'Memeriksa koneksi jaringan ke host penyedia AI ($penyedia)...';
+        return 'Memeriksa koneksi jaringan ke host penyedia AI...';
       case StatusKoneksi.offline:
         if (state.modeOfflineSimulasi) {
           return 'Status offline: mode simulasi offline aktif. Asisten AI tidak dapat digunakan.';
@@ -44,10 +42,10 @@ class SettingsScreen extends StatelessWidget {
         return 'Status offline: tidak ada koneksi internet. Asisten AI tidak dapat digunakan sampai koneksi kembali.';
       case StatusKoneksi.online:
         if (!state.aiTerkonfigurasi) {
-          return 'Koneksi internet tersedia, tetapi kunci API $penyedia belum dikonfigurasi di '
+          return 'Koneksi internet tersedia, tetapi kunci API penyedia AI belum dikonfigurasi di '
               'lib/core/app_config.dart, sehingga Asisten AI belum dapat digunakan.';
         }
-        return 'Koneksi internet tersedia. Kunci API $penyedia sudah dikonfigurasi di '
+        return 'Koneksi internet tersedia. Kunci API penyedia AI sudah dikonfigurasi di '
             'lib/core/app_config.dart (model ${state.aiModel}). Pemeriksaan ini tidak menguji '
             'validitas kunci ke layanan AI.';
     }
@@ -333,7 +331,8 @@ class SettingsScreen extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.fromLTRB(14, 0, 14, 14),
                 child: Text(
-                  'Versi 1.0.0. Proyek UTS Pemrograman Bergerak, Universitas Siber Asia.',
+                  'Versi 1.0.0. Proyek UTS Pemrograman Bergerak, Universitas Siber Asia.\n'
+                  'Dikembangkan oleh: Marsani dan Rasyid Rosada.',
                   style: TextStyle(fontSize: 11.5),
                 ),
               ),
